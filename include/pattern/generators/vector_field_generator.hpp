@@ -1,9 +1,11 @@
 #pragma once
 
 #include "pattern/core/result.hpp"
+#include "pattern/boundary/boundary_compatibility.hpp"
 #include "pattern/partition/partition.hpp"
 #include "pattern/surface/coordinate_map.hpp"
 
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <string_view>
@@ -33,6 +35,7 @@ struct GeneratorDescriptor {
     std::uint32_t schema_version;
     std::string_view display_name;
     bool deterministic;
+    std::array<BoundaryPolicyKind, 3> supported_boundary_policies;
 };
 
 class VectorFieldCurveGenerator {
@@ -47,7 +50,12 @@ public:
             "pattern.vector_field.curves",
             1,
             "Vector-field curves",
-            true
+            true,
+            {
+                BoundaryPolicyKind::endpoint_continuity,
+                BoundaryPolicyKind::tangent_alignment,
+                BoundaryPolicyKind::soft_endpoint_alignment
+            }
         };
     }
 

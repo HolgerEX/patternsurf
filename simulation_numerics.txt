@@ -30,6 +30,27 @@ For surface-aware PDEs, use the induced metric and appropriate surface different
 
 An explicit integrator may have stability limits. The solver must expose timestep and numerical failure diagnostics. Add implicit/semi-implicit schemes only after the starter case has known-answer/convergence tests. Do not claim a numerical method supports arbitrary PDEs merely because the interface accepts a function object.
 
+The initial implemented numerical slice uses a uniform rectangular grid split
+into triangles in parameter space. Lumped vertex areas and cotangent edge
+weights define a symmetric diffusion operator with natural no-flux boundary
+conditions. Gray–Scott evolution uses explicit Euler for
+<code>
+u_t = D_u Laplacian(u) - u v^2 + F(1-u)
+v_t = D_v Laplacian(v) + u v^2 - (F+K)v
+</code>
+The timestep is checked against a conservative mesh-based diffusion stability
+bound. Each advance is transactional: non-finite or out-of-range concentrations
+fail explicitly without committing any part of the requested advance. This
+starter is limited to complete rectangular parameter domains; arbitrary region
+triangulation, induced-surface operators and adaptive/implicit integration are
+not yet implemented.
+
+The starter cellular automaton is a binary Moore-neighborhood Life-like rule
+with configurable birth/survival counts and synchronous generations. It
+supports either a closed boundary (outside cells are dead) or periodic wrapping.
+Cross-region neighbor exchange and non-rectangular site mappings are deferred;
+the automaton does not infer neighbors from partition topology.
+
 ===== Cellular automata =====
 
 A CA specifies site topology, state set, neighborhood, transition rule, and update semantics. Initial implementation: a binary Life-like rule on a regular lattice with synchronous updates. Later add multistate rules, hex/triangular neighborhoods, graph/mesh sites and mapped cross-region neighborhoods.

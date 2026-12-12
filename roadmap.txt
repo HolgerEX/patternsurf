@@ -42,6 +42,11 @@ Tasks:
 
 **Purpose:** demonstrate that different regions can use independent methods through one stable runtime interface.
 
+Status: deterministic vector-field curves and affine coordinate maps are
+implemented. A headless SVG export path now renders those curves in parameter
+space. Versioned project save/load and per-region generator assignment remain
+open.
+
 Tasks:
   - Define generator lifecycle, context objects, method capabilities, typed outputs, deterministic random state, and generator configuration schema.
   - Implement a vector-field curve generator.
@@ -55,6 +60,11 @@ Tasks:
 
 **Purpose:** enforce and diagnose relationships between neighboring patterns.
 
+Status: an initial curve-boundary compatibility evaluator is implemented for
+explicitly paired endpoints and tangent directions. It reports hard residuals,
+a soft endpoint-gap objective, unsupported policies, and unsatisfied constraints.
+It does not infer interface correspondence or modify generator output.
+
 Tasks:
   - Define shared interface contexts and typed boundary-policy descriptors.
   - Implement at least endpoint continuity, tangent/direction matching where appropriate, and one soft compatibility objective.
@@ -67,6 +77,14 @@ Tasks:
 ===== Phase 4 — Numerical generators =====
 
 **Purpose:** introduce continuous and discrete dynamical fields without coupling them to the GUI.
+
+Status: a first parameter-space triangular mesh and Gray–Scott explicit-Euler
+slice is implemented for full rectangular domains. It validates diffusion
+timestep limits, reports numerical failures and commits multi-step advances
+atomically. A binary Life-like automaton with synchronous updates and explicit
+closed/periodic boundary modes is also implemented. PDE support for arbitrary
+partition faces and cross-region cellular-automaton neighborhoods remain to be
+implemented.
 
 Tasks:
   - Define discretization and field abstractions separate from output geometry.

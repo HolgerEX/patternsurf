@@ -49,6 +49,19 @@ Implement at least:
 
 Add field-value and flux conditions with the PDE milestone, and cross-region cellular-automaton neighbor exchange with the cellular-automaton milestone.
 
+The initial evaluator consumes explicit pairs of curve endpoints and tangent
+vectors on the two sides of an interface. The caller supplies the correspondence
+between sides; the evaluator does not infer a mapping from local coordinates or
+repair generated curves. Both endpoints in each pair must lie on the shared
+parameter-space boundary segment. Tangent vectors must use a consistent direction
+convention across the interface. Endpoint continuity reports the maximum paired endpoint
+gap. Tangent alignment reports the maximum angle between corresponding tangent
+directions. The soft endpoint-alignment objective reports the weighted mean
+squared endpoint gap. Hard-policy residuals are compared with their configured
+tolerances; a mismatch is reported as not satisfied without changing either
+generator output or partition topology. Both generators must declare support for
+each requested policy.
+
 ===== Diagnostics =====
 
 Each condition result should identify the interface, policy ID, hard/soft classification, measured residual/score, tolerance/target, convergence state, and diagnostic message. Include enough information for the UI to display which boundary failed and why.

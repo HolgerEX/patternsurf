@@ -46,7 +46,31 @@ target_include_directories(pattern_partition
 )
 target_compile_features(pattern_partition PUBLIC cxx_std_20)
 
-add_library(pattern_generators src/generators/vector_field_generator.cpp)
+add_library(pattern_numerics
+    src/numerics/gray_scott.cpp
+    src/numerics/triangular_mesh.cpp
+)
+add_library(PatternSurface::Numerics ALIAS pattern_numerics)
+target_link_libraries(pattern_numerics PUBLIC PatternSurface::Core)
+target_include_directories(pattern_numerics
+    PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+)
+target_compile_features(pattern_numerics PUBLIC cxx_std_20)
+
+add_library(pattern_automata src/automata/life_like.cpp)
+add_library(PatternSurface::Automata ALIAS pattern_automata)
+target_link_libraries(pattern_automata PUBLIC PatternSurface::Core)
+target_include_directories(pattern_automata
+    PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+)
+target_compile_features(pattern_automata PUBLIC cxx_std_20)
+
+add_library(pattern_generators
+    src/boundary/boundary_compatibility.cpp
+    src/generators/vector_field_generator.cpp
+)
 add_library(PatternSurface::Generators ALIAS pattern_generators)
 target_link_libraries(pattern_generators PUBLIC PatternSurface::Partition)
 target_include_directories(pattern_generators
@@ -55,6 +79,15 @@ target_include_directories(pattern_generators
 )
 target_compile_features(pattern_generators PUBLIC cxx_std_20)
 
+add_library(pattern_render src/render/svg_export.cpp)
+add_library(PatternSurface::Render ALIAS pattern_render)
+target_link_libraries(pattern_render PUBLIC PatternSurface::Generators)
+target_include_directories(pattern_render
+    PUBLIC
+        $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+)
+target_compile_features(pattern_render PUBLIC cxx_std_20)
+
 target_include_directories(pattern_core
     PUBLIC
         $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -62,7 +95,7 @@ target_include_directories(pattern_core
 target_compile_features(pattern_core PUBLIC cxx_std_20)
 
 add_executable(pattern_cli apps/cli/main.cpp)
-target_link_libraries(pattern_cli PRIVATE PatternSurface::Core)
+target_link_libraries(pattern_cli PRIVATE PatternSurface::Render)
 target_compile_definitions(pattern_cli PRIVATE
     PATTERNSURF_VERSION="${PROJECT_VERSION}"
 )
@@ -96,11 +129,17 @@ endfunction()
 
 pattern_enable_warnings(pattern_core)
 pattern_enable_warnings(pattern_partition)
+pattern_enable_warnings(pattern_numerics)
+pattern_enable_warnings(pattern_automata)
 pattern_enable_warnings(pattern_generators)
+pattern_enable_warnings(pattern_render)
 pattern_enable_warnings(pattern_cli)
 pattern_enable_sanitizers(pattern_core)
 pattern_enable_sanitizers(pattern_partition)
+pattern_enable_sanitizers(pattern_numerics)
+pattern_enable_sanitizers(pattern_automata)
 pattern_enable_sanitizers(pattern_generators)
+pattern_enable_sanitizers(pattern_render)
 pattern_enable_sanitizers(pattern_cli)
 
 if(BUILD_TESTING)
@@ -124,4 +163,32 @@ if(BUILD_TESTING)
     pattern_enable_warnings(pattern_generator_tests)
     pattern_enable_sanitizers(pattern_generator_tests)
     add_test(NAME pattern_generator_tests COMMAND pattern_generator_tests)
+
+    add_executable(pattern_boundary_tests tests/boundary_compatibility_tests.cpp)
+    target_link_libraries(pattern_boundary_tests PRIVATE PatternSurface::Generators)
+    target_compile_features(pattern_boundary_tests PRIVATE cxx_std_20)
+    pattern_enable_warnings(pattern_boundary_tests)
+    pattern_enable_sanitizers(pattern_boundary_tests)
+    add_test(NAME pattern_boundary_tests COMMAND pattern_boundary_tests)
+
+    add_executable(pattern_numerics_tests tests/numerics_tests.cpp)
+    target_link_libraries(pattern_numerics_tests PRIVATE PatternSurface::Numerics)
+    target_compile_features(pattern_numerics_tests PRIVATE cxx_std_20)
+    pattern_enable_warnings(pattern_numerics_tests)
+    pattern_enable_sanitizers(pattern_numerics_tests)
+    add_test(NAME pattern_numerics_tests COMMAND pattern_numerics_tests)
+
+    add_executable(pattern_automata_tests tests/automata_tests.cpp)
+    target_link_libraries(pattern_automata_tests PRIVATE PatternSurface::Automata)
+    target_compile_features(pattern_automata_tests PRIVATE cxx_std_20)
+    pattern_enable_warnings(pattern_automata_tests)
+    pattern_enable_sanitizers(pattern_automata_tests)
+    add_test(NAME pattern_automata_tests COMMAND pattern_automata_tests)
+
+    add_executable(pattern_render_tests tests/render_tests.cpp)
+    target_link_libraries(pattern_render_tests PRIVATE PatternSurface::Render)
+    target_compile_features(pattern_render_tests PRIVATE cxx_std_20)
+    pattern_enable_warnings(pattern_render_tests)
+    pattern_enable_sanitizers(pattern_render_tests)
+    add_test(NAME pattern_render_tests COMMAND pattern_render_tests)
 endif()

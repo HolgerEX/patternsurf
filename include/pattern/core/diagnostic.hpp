@@ -14,7 +14,9 @@ enum class ErrorCode {
     outside_domain,
     not_found,
     invalid_topology,
-    unsupported_operation
+    unsupported_operation,
+    numerical_failure,
+    io_failure
 };
 
 struct Diagnostic {
