@@ -506,11 +506,39 @@ Result<std::size_t> write_reactive_visualizer_html(
         radial-gradient(circle, rgba(137, 158, 189, 0.14) 1px, transparent 1.15px);
       background-size: 18px 18px;
     }
+    .graph-legend {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      padding: 9px 13px;
+      border-bottom: 1px solid rgba(179, 192, 220, 0.08);
+      background: rgba(7, 10, 16, 0.38);
+    }
+    .graph-legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #aab5c8;
+      font-size: 8px;
+      font-weight: 720;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .graph-legend-item span {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--domain-color);
+      box-shadow: 0 0 8px color-mix(in srgb, var(--domain-color) 45%, transparent);
+    }
     #graph-wires { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
     .graph-wire { fill: none; stroke: #63b6a4; stroke-width: 2; opacity: 0.78; pointer-events: none; marker-end: url(#graph-arrow); }
     .graph-wire-hit { fill: none; stroke: rgba(255, 255, 255, 0.025); stroke-width: 12; pointer-events: stroke; cursor: pointer; }
     .graph-wire-group:hover .graph-wire { stroke: #a0ffe8; opacity: 1; }
     .graph-node {
+      --domain-color: #73efd3;
       position: relative;
       z-index: 1;
       align-self: center;
@@ -523,8 +551,18 @@ Result<std::size_t> write_reactive_visualizer_html(
       user-select: none;
       transition: border-color 130ms ease, box-shadow 130ms ease, opacity 130ms ease;
     }
+    .graph-node[data-domain="music"] { --domain-color: #68b7ff; }
+    .graph-node[data-domain="signal"] { --domain-color: #f2bf63; }
+    .graph-node[data-domain="pattern"] { --domain-color: #c28bff; }
+    .graph-node[data-domain="geometry"] { --domain-color: #52d8b2; }
+    .graph-node[data-domain="render"] { --domain-color: #ff907a; }
+    .graph-node[data-domain] { border-top: 2px solid var(--domain-color); }
+    .graph-node[data-domain] .graph-node-number {
+      background: color-mix(in srgb, var(--domain-color) 17%, transparent);
+      color: var(--domain-color);
+    }
     .graph-node:active { cursor: grabbing; }
-    .graph-node.selected { border-color: rgba(115, 239, 211, 0.7); box-shadow: 0 0 0 2px rgba(115, 239, 211, 0.08), 0 8px 20px rgba(0, 0, 0, 0.3); }
+    .graph-node.selected { border-color: var(--domain-color); box-shadow: 0 0 0 2px color-mix(in srgb, var(--domain-color) 12%, transparent), 0 8px 20px rgba(0, 0, 0, 0.3); }
     .graph-node.dragging { opacity: 0.5; }
     .graph-node-head { height: 34px; display: flex; align-items: center; gap: 7px; padding: 0 9px; border-bottom: 1px solid rgba(174, 190, 213, 0.1); cursor: grab; }
     .graph-node-number { width: 17px; height: 17px; display: grid; place-items: center; border-radius: 5px; background: rgba(115, 239, 211, 0.11); color: #8debd5; font-size: 8px; font-weight: 800; }
@@ -535,6 +573,7 @@ Result<std::size_t> write_reactive_visualizer_html(
     .graph-node-body { padding: 9px 10px 10px; color: #8f9bae; font-size: 8px; line-height: 1.4; }
     .graph-node-detail { margin-top: 6px; color: #bdc8d8; font-size: 8px; }
     .graph-port {
+      --port-color: #78e6cf;
       position: absolute;
       z-index: 2;
       width: 12px;
@@ -542,10 +581,22 @@ Result<std::size_t> write_reactive_visualizer_html(
       padding: 0;
       border: 2px solid #131824;
       border-radius: 50%;
-      background: #78e6cf;
-      box-shadow: 0 0 0 1px rgba(120, 230, 207, 0.4);
+      background: var(--port-color);
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--port-color) 48%, transparent);
       cursor: crosshair;
     }
+    .graph-port[data-type="audio"] { --port-color: #68b7ff; }
+    .graph-port[data-type="features"] { --port-color: #8ca9ff; }
+    .graph-port[data-type="scalar"] { --port-color: #f2bf63; }
+    .graph-port[data-type="vector"] { --port-color: #c28bff; }
+    .graph-port[data-type="controls"] { --port-color: #ffad66; }
+    .graph-port[data-type="geometry"] { --port-color: #52d8b2; }
+    .graph-port[data-type="surface"] { --port-color: #49d5d0; }
+    .graph-port[data-type="partition"] { --port-color: #6ebcff; }
+    .graph-port[data-type="coordinates"] { --port-color: #81cbff; }
+    .graph-port[data-type="curves"] { --port-color: #79e7bd; }
+    .graph-port[data-type="field"] { --port-color: #ed8dc8; }
+    .graph-port[data-type="cells"] { --port-color: #ff9976; }
     .graph-port.input { left: -7px; top: 50%; transform: translateY(-50%); }
     .graph-port.output { right: -7px; top: 50%; transform: translateY(-50%); }
     .graph-port.top { top: -7px; left: 50%; transform: translateX(-50%); }
@@ -574,7 +625,7 @@ Result<std::size_t> write_reactive_visualizer_html(
     .graph-control input[type="range"] { width: 100%; height: 3px; }
     .graph-control-label { display: flex; justify-content: space-between; gap: 5px; color: #8e9aab; font-size: 8px; }
     .graph-control-value { color: #cbd6e5; font-variant-numeric: tabular-nums; }
-    .graph-port:hover, .graph-port.pending { background: #effffb; box-shadow: 0 0 0 4px rgba(120, 235, 207, 0.18); }
+    .graph-port:hover, .graph-port.pending { background: #effffb; box-shadow: 0 0 0 4px color-mix(in srgb, var(--port-color) 30%, transparent); }
     .graph-help { min-height: 28px; padding: 7px 13px 8px; border-top: 1px solid rgba(179, 192, 220, 0.08); color: #758196; font-size: 8px; }
     .inspected { border-color: rgba(115, 239, 211, 0.58) !important; }
     .graph-node.inactive { opacity: 0.55; }
@@ -679,6 +730,7 @@ Result<std::size_t> write_reactive_visualizer_html(
       pointer-events: none;
     }
     #stage svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    #stage > svg { filter: brightness(var(--master-intensity, 1)); }
     #parameter-svg > g {
       stroke: #73efd3;
       filter: drop-shadow(0 0 5px rgba(90, 239, 213, 0.38));
@@ -716,11 +768,46 @@ Result<std::size_t> write_reactive_visualizer_html(
       color: #798397;
       font-size: 10px;
     }
+    .screen-connection {
+      display: none;
+      position: absolute;
+      z-index: 4;
+      left: 50%;
+      top: 50%;
+      max-width: min(90vw, 360px);
+      padding: 14px 18px;
+      transform: translate(-50%, -50%);
+      border: 1px solid rgba(115, 239, 211, 0.25);
+      border-radius: 10px;
+      background: rgba(9, 12, 19, 0.88);
+      color: #d7e5ef;
+      font-size: 12px;
+      text-align: center;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+    }
+    body.screen-mode .screen-connection { display: block; }
+    body.screen-mode .screen-connection[hidden] { display: none; }
 
     .sidebar { display: grid; gap: 14px; }
-    .panel { padding: 16px; }
+    .panel {
+      --console-accent: #68b7ff;
+      position: relative;
+      overflow: hidden;
+      padding: 16px;
+      border-left: 2px solid color-mix(in srgb, var(--console-accent) 60%, transparent);
+      background:
+        linear-gradient(110deg, color-mix(in srgb, var(--console-accent) 5%, transparent), transparent 34%),
+        linear-gradient(155deg, rgba(22, 26, 38, 0.97), rgba(15, 18, 27, 0.98));
+    }
+    .sidebar > .panel:nth-child(2) { --console-accent: #f2bf63; }
+    .sidebar > .panel:nth-child(3) { --console-accent: #c28bff; }
+    .sidebar > .panel:nth-child(4),
+    .sidebar > .panel:nth-child(5),
+    .sidebar > .panel:nth-child(6) { --console-accent: #52d8b2; }
+    .sidebar > .panel:nth-child(7) { --console-accent: #ed8dc8; }
+    .sidebar > .panel:nth-child(8) { --console-accent: #ff9976; }
     .panel-heading { justify-content: flex-start; margin-bottom: 15px; }
-    .panel-number { color: var(--mint); font-size: 10px; font-weight: 800; letter-spacing: 0.08em; }
+    .panel-number { color: var(--console-accent); font-size: 10px; font-weight: 800; letter-spacing: 0.08em; }
     .panel-title { color: #d7dceb; font-size: 10px; font-weight: 760; letter-spacing: 0.12em; }
     .track-row { display: flex; align-items: center; gap: 11px; min-width: 0; }
     .track-art {
@@ -822,6 +909,8 @@ Result<std::size_t> write_reactive_visualizer_html(
     [data-palette="ember"] .swatch { background: linear-gradient(90deg, #ee8558, #ffd178); }
     [data-palette="violet"] .swatch { background: linear-gradient(90deg, #8374eb, #e28be5); }
     .response-control { margin-top: 16px; }
+    .master-control { padding-top: 13px; border-top: 1px solid rgba(179, 192, 220, 0.1); }
+    #master-intensity { width: 100%; accent-color: #ffb86b; }
     .response-label { display: flex; align-items: center; justify-content: space-between; margin-bottom: 9px; color: #aab4c7; font-size: 10px; }
     #sensitivity-value { color: #e2e8f4; font-variant-numeric: tabular-nums; }
     #sensitivity { width: 100%; }
@@ -936,19 +1025,19 @@ Result<std::size_t> write_reactive_visualizer_html(
         </div>
         <div>
           <div class="brand-name">PATTERNSURFACE</div>
-          <div class="brand-caption">Audio-reactive visual studio</div>
+          <div class="brand-caption">Audio-reactive lighting desk</div>
         </div>
       </div>
       <div class="topbar-right">
         <button id="open-screen" type="button">Open Screen</button>
-        <div class="mode-pill">AUDIO REACTIVE / NODE GRAPH</div>
+        <div class="mode-pill">LIVE LIGHTING DESK / SIGNAL FLOW</div>
         <div class="ready-pill" id="play-state"><span class="ready-dot"></span><span id="play-state-label">READY</span></div>
       </div>
     </header>
 
     <section class="graph-panel" aria-label="Audio visualizer node graph">
       <div class="graph-toolbar">
-        <div><span class="graph-toolbar-title">Math graph</span><span class="graph-toolbar-hint">Typed values flow through operators into parameters</span></div>
+        <div><span class="graph-toolbar-title">Signal Flow</span><span class="graph-toolbar-hint">Music signals → patterns → geometry → render</span></div>
         <div class="graph-toolbar-actions">
           <span id="graph-status" class="ready">4 connections · ready</span>
           <select id="add-node-type" aria-label="Block to add">
@@ -963,29 +1052,36 @@ Result<std::size_t> write_reactive_visualizer_html(
           <button id="run-graph" type="button">Pause graph</button>
         </div>
       </div>
+      <div class="graph-legend" aria-label="Graph node families">
+        <span class="graph-legend-item" style="--domain-color:#68b7ff"><span></span>Music / continuous-time features</span>
+        <span class="graph-legend-item" style="--domain-color:#f2bf63"><span></span>Signals / scalar + vector</span>
+        <span class="graph-legend-item" style="--domain-color:#c28bff"><span></span>Patterns / solvers</span>
+        <span class="graph-legend-item" style="--domain-color:#52d8b2"><span></span>Geometry / topology</span>
+        <span class="graph-legend-item" style="--domain-color:#ff907a"><span></span>Render output</span>
+      </div>
       <div class="graph-scroll">
         <div id="node-graph">
           <svg id="graph-wires" viewBox="0 0 1050 440" aria-hidden="true">
             <defs><marker id="graph-arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#63b6a4"/></marker></defs>
           </svg>
-          <article class="graph-node selected" id="graph-source" data-node-type="audio-source" data-inspector="source" draggable="true" tabindex="0" role="group" aria-label="Audio source node" aria-current="true">
+          <article class="graph-node selected" id="graph-source" data-node-type="audio-source" data-domain="music" data-inspector="source" draggable="true" tabindex="0" role="group" aria-label="Audio source node" aria-current="true">
             <header class="graph-node-head"><span class="graph-node-number">01</span><span class="graph-node-name">Audio Source</span><span class="graph-node-type">INPUT</span></header>
             <div class="graph-node-body">Local audio file<div class="graph-node-detail" id="graph-track-name">No track selected</div></div>
             <button class="graph-port output" id="port-source-out" type="button" data-port="source-out" data-port-name="audio" data-direction="output" data-type="audio" data-side="right" aria-label="Audio output"></button>
           </article>
-          <article class="graph-node" id="graph-analysis" data-node-type="audio-analysis" data-inspector="analysis" draggable="true" tabindex="0" role="group" aria-label="Audio analysis node" aria-current="false">
+          <article class="graph-node" id="graph-analysis" data-node-type="audio-analysis" data-domain="music" data-inspector="analysis" draggable="true" tabindex="0" role="group" aria-label="Audio analysis node" aria-current="false">
             <header class="graph-node-head"><span class="graph-node-number">02</span><span class="graph-node-name">Audio Analysis</span><span class="graph-node-type">ANALYZE</span></header>
             <div class="graph-node-body">Envelope + frequency bands<div class="graph-node-detail">Bass · Mids · Treble</div></div>
             <button class="graph-port input" id="port-analysis-in" type="button" data-port="analysis-in" data-port-name="audio" data-direction="input" data-type="audio" data-side="left" aria-label="Audio input"></button>
             <button class="graph-port output" id="port-analysis-out" type="button" data-port="analysis-out" data-port-name="features" data-direction="output" data-type="features" data-side="right" aria-label="Feature output"></button>
           </article>
-          <article class="graph-node" id="graph-mapping" data-node-type="feature-map" data-inspector="mapping" draggable="true" tabindex="0" role="group" aria-label="Feature mapping node" aria-current="false">
+          <article class="graph-node" id="graph-mapping" data-node-type="feature-map" data-domain="music" data-inspector="mapping" draggable="true" tabindex="0" role="group" aria-label="Feature mapping node" aria-current="false">
             <header class="graph-node-head"><span class="graph-node-number">03</span><span class="graph-node-name">Feature Map</span><span class="graph-node-type">CONTROL</span></header>
             <div class="graph-node-body">Audio to visual controls<div class="graph-node-detail">Motion + palette</div></div>
             <button class="graph-port input" id="port-mapping-in" type="button" data-port="mapping-in" data-port-name="features" data-direction="input" data-type="features" data-side="left" aria-label="Feature input"></button>
             <button class="graph-port output bottom" id="port-mapping-out" type="button" data-port="mapping-out" data-port-name="controls" data-direction="output" data-type="controls" data-side="bottom" aria-label="Control output"></button>
           </article>
-          <article class="graph-node" id="graph-feature-select" data-node-type="feature-select" data-inspector="feature-select" draggable="true" tabindex="0" role="group" aria-label="Scalar feature node" aria-current="false">
+          <article class="graph-node" id="graph-feature-select" data-node-type="feature-select" data-domain="music" data-inspector="feature-select" draggable="true" tabindex="0" role="group" aria-label="Scalar feature node" aria-current="false">
             <header class="graph-node-head"><span class="graph-node-number">04</span><span class="graph-node-name">Feature → Scalar</span><span class="graph-node-type">SIGNAL</span></header>
             <div class="graph-node-body">Select one audio-analysis channel
               <div class="graph-control"><select id="feature-channel" data-control="channel" aria-label="Audio feature channel"><option value="bass" selected>Bass energy</option><option value="mids">Mid energy</option><option value="highs">Treble energy</option><option value="amplitude">Amplitude</option></select></div>
@@ -994,7 +1090,7 @@ Result<std::size_t> write_reactive_visualizer_html(
             <button class="graph-port input" id="port-feature-in" type="button" data-port="feature-in" data-port-name="features" data-direction="input" data-type="features" data-side="left" aria-label="Feature vector input"></button>
             <button class="graph-port output" id="port-feature-out" type="button" data-port="feature-out" data-port-name="value" data-direction="output" data-type="scalar" data-side="right" aria-label="Scalar feature output"></button>
           </article>
-          <article class="graph-node" id="graph-signal" data-node-type="signal-source" data-inspector="signal" draggable="true" tabindex="0" role="group" aria-label="Internal signal node" aria-current="false">
+          <article class="graph-node" id="graph-signal" data-node-type="signal-source" data-domain="signal" data-inspector="signal" draggable="true" tabindex="0" role="group" aria-label="Internal signal node" aria-current="false">
             <header class="graph-node-head"><span class="graph-node-number">05</span><span class="graph-node-name">Internal Signal</span><span class="graph-node-type">SOURCE</span></header>
             <div class="graph-node-body">Clock, oscillator, or constant
               <div class="graph-control"><select id="signal-kind" data-control="kind" aria-label="Internal signal type"><option value="constant" selected>Constant</option><option value="sine">Sine oscillator</option><option value="time">Time ramp</option></select></div>
@@ -1003,7 +1099,7 @@ Result<std::size_t> write_reactive_visualizer_html(
             </div>
             <button class="graph-port output" id="port-signal-out" type="button" data-port="signal-out" data-port-name="value" data-direction="output" data-type="scalar" data-side="right" aria-label="Scalar signal output"></button>
           </article>
-          <article class="graph-node" id="graph-scalar-math" data-node-type="scalar-math" data-inspector="scalar-math" draggable="true" tabindex="0" role="group" aria-label="Scalar math node" aria-current="false">
+          <article class="graph-node" id="graph-scalar-math" data-node-type="scalar-math" data-domain="signal" data-inspector="scalar-math" draggable="true" tabindex="0" role="group" aria-label="Scalar math node" aria-current="false">
             <header class="graph-node-head"><span class="graph-node-number">06</span><span class="graph-node-name">Scalar Math</span><span class="graph-node-type">MATH</span></header>
             <div class="graph-node-body">Combine two scalar inputs
               <div class="graph-control"><select id="scalar-operation" data-control="operation" aria-label="Scalar operation"><option value="add" selected>Add</option><option value="multiply">Multiply</option><option value="subtract">Subtract</option><option value="divide">Divide</option><option value="power">Power</option><option value="min">Minimum</option><option value="max">Maximum</option><option value="abs">Absolute</option><option value="sin">Sine</option><option value="cos">Cosine</option><option value="sqrt">Square root</option><option value="clamp01">Clamp 0–1</option></select></div>
@@ -1014,7 +1110,7 @@ Result<std::size_t> write_reactive_visualizer_html(
             <button class="graph-port input" id="port-math-b" type="button" data-port="math-b" data-port-name="b" data-direction="input" data-type="scalar" data-side="left" aria-label="Scalar B input"></button>
             <button class="graph-port output" id="port-math-out" type="button" data-port="math-out" data-port-name="value" data-direction="output" data-type="scalar" data-side="right" aria-label="Scalar math output"></button>
           </article>
-          <article class="graph-node" id="graph-vector-compose" data-node-type="vector-compose" data-inspector="vector-compose" draggable="true" tabindex="0" role="group" aria-label="Vector compose node" aria-current="false">
+          <article class="graph-node" id="graph-vector-compose" data-node-type="vector-compose" data-domain="signal" data-inspector="vector-compose" draggable="true" tabindex="0" role="group" aria-label="Vector compose node" aria-current="false">
             <header class="graph-node-head"><span class="graph-node-number">07</span><span class="graph-node-name">Vector Compose</span><span class="graph-node-type">VECTOR</span></header>
             <div class="graph-node-body">Build a 2D control vector
               <div class="graph-control-label"><span>X / Y</span><span class="graph-control-value" id="vector-result">0.00, 0.00</span></div>
@@ -1023,33 +1119,33 @@ Result<std::size_t> write_reactive_visualizer_html(
             <button class="graph-port input" id="port-vector-y" type="button" data-port="vector-y" data-port-name="y" data-direction="input" data-type="scalar" data-side="left" aria-label="Vector Y scalar input"></button>
             <button class="graph-port output" id="port-vector-compose-out" type="button" data-port="vector-compose-out" data-port-name="value" data-direction="output" data-type="vector" data-side="right" aria-label="Vector output"></button>
           </article>
-          <article class="graph-node" id="graph-geometry" data-node-type="surface-geometry" data-inspector="geometry" draggable="true" tabindex="0" role="group" aria-label="Surface geometry node" aria-current="false">
+          <article class="graph-node" id="graph-geometry" data-node-type="surface-geometry" data-domain="geometry" data-inspector="geometry" draggable="true" tabindex="0" role="group" aria-label="Surface geometry node" aria-current="false">
             <header class="graph-node-head"><span class="graph-node-number">08</span><span class="graph-node-name">Surface Geometry</span><span class="graph-node-type">DOMAIN</span></header>
             <div class="graph-node-body">Plane, cylinder, sphere, torus, polyhedron<div class="graph-node-detail" id="surface-size-summary">Parameterized · size factor 1.00</div></div>
             <button class="graph-port input" id="port-geometry-size" type="button" data-port="geometry-size" data-port-name="size" data-direction="input" data-type="scalar" data-side="left" aria-label="Surface size parameter"></button>
             <button class="graph-port output" id="port-geometry-out" type="button" data-port="geometry-out" data-port-name="domain" data-direction="output" data-type="geometry" data-side="right" aria-label="Geometry output"></button>
             <button class="graph-port output bottom" id="port-surface-out" type="button" data-port="surface-out" data-port-name="surface" data-direction="output" data-type="surface" data-side="bottom" aria-label="Surface output"></button>
           </article>
-          <article class="graph-node" id="graph-geometry-transform" data-node-type="geometry-transform" data-inspector="geometry" draggable="true" tabindex="0" role="group" aria-label="Geometry transform node" aria-current="false">
+          <article class="graph-node" id="graph-geometry-transform" data-node-type="geometry-transform" data-domain="geometry" data-inspector="geometry" draggable="true" tabindex="0" role="group" aria-label="Geometry transform node" aria-current="false">
             <header class="graph-node-head"><span class="graph-node-number">09</span><span class="graph-node-name">Geometry Transform</span><span class="graph-node-type">TRANSFORM</span></header>
             <div class="graph-node-body">Signal-driven projected scale<div class="graph-node-detail">Input: surface + scalar</div></div>
             <button class="graph-port input" id="port-geometry-transform-in" type="button" data-port="geometry-transform-in" data-port-name="surface" data-direction="input" data-type="surface" data-side="left" aria-label="Surface input"></button>
             <button class="graph-port input" id="port-geometry-transform-scale" type="button" data-port="geometry-transform-scale" data-port-name="scale" data-direction="input" data-type="scalar" data-side="top" aria-label="Geometry scale input"></button>
             <button class="graph-port output" id="port-geometry-transform-out" type="button" data-port="geometry-transform-out" data-port-name="surface" data-direction="output" data-type="surface" data-side="right" aria-label="Transformed surface output"></button>
           </article>
-          <article class="graph-node" id="graph-partition" data-node-type="partition" data-inspector="partition" draggable="true" tabindex="0" role="group" aria-label="Partition geometry node" aria-current="false">
+          <article class="graph-node" id="graph-partition" data-node-type="partition" data-domain="geometry" data-inspector="partition" draggable="true" tabindex="0" role="group" aria-label="Partition geometry node" aria-current="false">
             <header class="graph-node-head"><span class="graph-node-number">10</span><span class="graph-node-name">Partition</span><span class="graph-node-type">REGIONS</span></header>
             <div class="graph-node-body">Shared-edge regions<div class="graph-node-detail" id="region-summary">2 regions · 1 shared edge</div></div>
             <button class="graph-port input" id="port-partition-in" type="button" data-port="partition-in" data-port-name="domain" data-direction="input" data-type="geometry" data-side="left" aria-label="Domain input"></button>
             <button class="graph-port output" id="port-partition-out" type="button" data-port="partition-out" data-port-name="topology" data-direction="output" data-type="partition" data-side="right" aria-label="Partition output"></button>
           </article>
-          <article class="graph-node" id="graph-coordinate-map" data-node-type="coordinate-map" data-inspector="coordinate-map" draggable="true" tabindex="0" role="group" aria-label="Coordinate map node" aria-current="false">
+          <article class="graph-node" id="graph-coordinate-map" data-node-type="coordinate-map" data-domain="geometry" data-inspector="coordinate-map" draggable="true" tabindex="0" role="group" aria-label="Coordinate map node" aria-current="false">
             <header class="graph-node-head"><span class="graph-node-number">11</span><span class="graph-node-name">Coordinate Map</span><span class="graph-node-type">TRANSFORM</span></header>
             <div class="graph-node-body">Identity or affine derived coordinates<div class="graph-node-detail" id="coordinate-map-summary">Affine shear · invertible</div></div>
             <button class="graph-port input" id="port-coordinate-in" type="button" data-port="coordinate-in" data-port-name="topology" data-direction="input" data-type="partition" data-side="left" aria-label="Partition input"></button>
             <button class="graph-port output" id="port-coordinate-out" type="button" data-port="coordinate-out" data-port-name="coordinates" data-direction="output" data-type="coordinates" data-side="right" aria-label="Mapped coordinates output"></button>
           </article>
-          <article class="graph-node" id="graph-boundary" data-node-type="boundary-evaluation" data-inspector="boundary" draggable="true" tabindex="0" role="group" aria-label="Boundary policies node" aria-current="false">
+          <article class="graph-node" id="graph-boundary" data-node-type="boundary-evaluation" data-domain="geometry" data-inspector="boundary" draggable="true" tabindex="0" role="group" aria-label="Boundary policies node" aria-current="false">
             <header class="graph-node-head"><span class="graph-node-number">12</span><span class="graph-node-name">Boundary Policies</span><span class="graph-node-type">CONSTRAINT</span></header>
             <div class="graph-node-body">Interface compatibility<div class="graph-node-detail" id="boundary-summary">)HTML"
         << escape_html(assets.boundary_status.empty()
@@ -1062,7 +1158,7 @@ Result<std::size_t> write_reactive_visualizer_html(
         << rendered.value()
         << R"HTML(" data-affine-count=")HTML"
         << affine_rendered.value()
-        << R"HTML(" draggable="true" tabindex="0" role="group" aria-label="Vector field node" aria-current="false">
+        << R"HTML(" data-domain="pattern" draggable="true" tabindex="0" role="group" aria-label="Vector field node" aria-current="false">
             <header class="graph-node-head"><span class="graph-node-number">13</span><span class="graph-node-name">Vector Field</span><span class="graph-node-type">CURVES</span></header>
             <div class="graph-node-body">Existing parameter-space curves<div class="graph-node-detail">)HTML"
         << rendered.value()
@@ -1074,7 +1170,7 @@ Result<std::size_t> write_reactive_visualizer_html(
             <button class="graph-port input" id="port-vector-scale" type="button" data-port="vector-scale" data-port-name="scale" data-direction="input" data-type="scalar" data-side="bottom" aria-label="Scale scalar input"></button>
             <button class="graph-port output" id="port-vector-out" type="button" data-port="vector-out" data-port-name="curves" data-direction="output" data-type="curves" data-side="right" aria-label="Curve output"></button>
           </article>
-          <article class="graph-node" id="graph-gray-scott" data-node-type="gray-scott" data-inspector="gray-scott" draggable="true" tabindex="0" role="group" aria-label="Gray Scott PDE node" aria-current="false">
+          <article class="graph-node" id="graph-gray-scott" data-node-type="gray-scott" data-domain="pattern" data-inspector="gray-scott" draggable="true" tabindex="0" role="group" aria-label="Gray Scott PDE node" aria-current="false">
             <header class="graph-node-head"><span class="graph-node-number">14</span><span class="graph-node-name">Gray-Scott PDE</span><span class="graph-node-type">REACTION</span></header>
             <div class="graph-node-body">Gray-Scott · explicit Euler<div class="graph-node-detail">Audio-wired F/K coefficient presets</div></div>
             <button class="graph-port input" id="port-pde-geometry" type="button" data-port="pde-geometry" data-port-name="domain" data-direction="input" data-type="geometry" data-side="left" aria-label="Domain input"></button>
@@ -1084,7 +1180,7 @@ Result<std::size_t> write_reactive_visualizer_html(
             <button class="graph-port input" id="port-pde-kill" type="button" data-port="pde-kill" data-port-name="kill" data-direction="input" data-type="scalar" data-side="left" aria-label="Kill coefficient input"></button>
             <button class="graph-port output" id="port-pde-out" type="button" data-port="pde-out" data-port-name="field" data-direction="output" data-type="field" data-side="right" aria-label="Field output"></button>
           </article>
-          <article class="graph-node" id="graph-automata" data-node-type="life-like" data-inspector="automata" draggable="true" tabindex="0" role="group" aria-label="Life-like cellular automaton node" aria-current="false">
+          <article class="graph-node" id="graph-automata" data-node-type="life-like" data-domain="pattern" data-inspector="automata" draggable="true" tabindex="0" role="group" aria-label="Life-like cellular automaton node" aria-current="false">
             <header class="graph-node-head"><span class="graph-node-number">15</span><span class="graph-node-name">Life-like CA</span><span class="graph-node-type">DISCRETE</span></header>
             <div class="graph-node-body">Synchronous Moore neighborhood<div class="graph-node-detail">B3/S23 · rectangular lattice</div></div>
             <button class="graph-port input" id="port-ca-geometry" type="button" data-port="ca-geometry" data-port-name="domain" data-direction="input" data-type="geometry" data-side="left" aria-label="Domain input"></button>
@@ -1092,7 +1188,7 @@ Result<std::size_t> write_reactive_visualizer_html(
             <button class="graph-port input" id="port-ca-rate" type="button" data-port="ca-rate" data-port-name="rate" data-direction="input" data-type="scalar" data-side="top" aria-label="Scalar generation-rate input"></button>
             <button class="graph-port output" id="port-ca-out" type="button" data-port="ca-out" data-port-name="cells" data-direction="output" data-type="cells" data-side="right" aria-label="Cell output"></button>
           </article>
-          <article class="graph-node" id="graph-preview" data-node-type="preview" data-inspector="preview" draggable="true" tabindex="0" role="group" aria-label="Preview node" aria-current="false">
+          <article class="graph-node" id="graph-preview" data-node-type="preview" data-domain="render" data-inspector="preview" draggable="true" tabindex="0" role="group" aria-label="Preview node" aria-current="false">
             <header class="graph-node-head"><span class="graph-node-number">16</span><span class="graph-node-name">Preview</span><span class="graph-node-type">OUTPUT</span></header>
             <div class="graph-node-body">Live SVG canvas<div class="graph-node-detail">Parameter space · 2D</div></div>
             <button class="graph-port input" id="port-preview-curves" type="button" data-port="preview-curves" data-port-name="curves" data-direction="input" data-type="curves" data-side="left" aria-label="Curve input"></button>
@@ -1153,7 +1249,8 @@ Result<std::size_t> write_reactive_visualizer_html(
     write_surface_svg(
         document, assets.affine_polyhedron_surface, "affine-surface-polyhedron-svg", "polyhedron", "affine");
     document
-        << R"HTML(          <div class="stage-crosshair">AUDIO-REACTIVE GEOMETRY</div>
+        << R"HTML(          <div class="screen-connection" id="screen-connection" role="status">Connecting to control desk...</div>
+          <div class="stage-crosshair">AUDIO-REACTIVE GEOMETRY</div>
         </div>
         <div class="canvas-footer">
           <span>Partitioned curves, reaction-diffusion, and cellular patterns.</span>
@@ -1201,7 +1298,7 @@ Result<std::size_t> write_reactive_visualizer_html(
         </section>
 
         <section class="panel" data-inspector-panel="mapping">
-          <div class="panel-heading"><span class="panel-number">03</span><span class="panel-title">VISUAL RESPONSE</span></div>
+          <div class="panel-heading"><span class="panel-number">03</span><span class="panel-title">FIXTURE / VISUAL OUTPUT</span></div>
           <div class="palette-list" role="group" aria-label="Color palette">
             <button class="palette-button" type="button" data-palette="aurora" aria-pressed="true"><span class="swatch"></span><span>Aurora</span></button>
             <button class="palette-button" type="button" data-palette="ember" aria-pressed="false"><span class="swatch"></span><span>Ember</span></button>
@@ -1211,6 +1308,10 @@ Result<std::size_t> write_reactive_visualizer_html(
             <div class="response-label"><label for="sensitivity">Motion sensitivity</label><span id="sensitivity-value">1.0x</span></div>
             <input id="sensitivity" type="range" min="0.4" max="1.8" step="0.1" value="1" aria-label="Motion sensitivity">
             <div class="response-hint">Bass shifts the field; energy and higher frequencies shape its movement and color.</div>
+          </div>
+          <div class="response-control master-control">
+            <div class="response-label"><label for="master-intensity">Master intensity</label><span id="master-intensity-value">100%</span></div>
+            <input id="master-intensity" type="range" min="0" max="1" step="0.01" value="1" aria-label="Master output intensity">
           </div>
         </section>
 
@@ -1301,12 +1402,8 @@ Result<std::size_t> write_reactive_visualizer_html(
 (() => {
   const screenMode = document.body.classList.contains("screen-mode");
   const pageUrl = new URL(window.location.href);
-  const controlPath = pageUrl.searchParams.get("controlPath") || pageUrl.pathname;
   const screenSessionId = pageUrl.searchParams.get("screenSession")
     || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
-  const screenChannel = new BroadcastChannel(
-    `patternsurface:${controlPath}:${screenSessionId}`
-  );
   const fileInput = document.getElementById("audio-file");
   const chooseTrack = document.getElementById("choose-track");
   const audio = document.getElementById("audio");
@@ -1324,6 +1421,8 @@ Result<std::size_t> write_reactive_visualizer_html(
   const readyLabel = document.getElementById("play-state-label");
   const sensitivity = document.getElementById("sensitivity");
   const sensitivityValue = document.getElementById("sensitivity-value");
+  const masterIntensity = document.getElementById("master-intensity");
+  const masterIntensityValue = document.getElementById("master-intensity-value");
   const stage = document.getElementById("stage");
   const simulationOverlay = document.getElementById("simulation-overlay");
   const grayScottFrames = [...document.querySelectorAll(".gray-scott-frame")];
@@ -1418,6 +1517,7 @@ Result<std::size_t> write_reactive_visualizer_html(
     "graph-preview"
   ];
   let displayWindow = null;
+  let screenConnected = false;
   let remoteAudioLoaded = false;
   let remoteAudioPlaying = false;
   let remoteAudioTime = 0;
@@ -1430,7 +1530,6 @@ Result<std::size_t> write_reactive_visualizer_html(
     url.pathname = extension
       ? `${extension[1]}-screen${extension[2]}`
       : `${url.pathname}-screen.html`;
-    url.searchParams.set("controlPath", pageUrl.pathname);
     url.searchParams.set("screenSession", screenSessionId);
     return url.href;
   }
@@ -1438,6 +1537,7 @@ Result<std::size_t> write_reactive_visualizer_html(
   function screenState() {
     return {
       type: "patternsurface-state",
+      screenSessionId,
       controls: [...document.querySelectorAll(
         "input[id]:not([type=file]), select[id], button[id][aria-pressed]"
       )].map((control) => ({
@@ -1473,7 +1573,8 @@ Result<std::size_t> write_reactive_visualizer_html(
 
   function sendScreenState() {
     if (screenMode) return;
-    screenChannel.postMessage(screenState());
+    if (!displayWindow || displayWindow.closed) return;
+    displayWindow.postMessage(screenState(), "*");
   }
 
   function syncDynamicNodes(markup) {
@@ -1501,7 +1602,10 @@ Result<std::size_t> write_reactive_visualizer_html(
   }
 
   function applyScreenState(state) {
-    if (!screenMode || !state || state.type !== "patternsurface-state") return;
+    if (!screenMode || !state || state.type !== "patternsurface-state"
+        || state.screenSessionId !== screenSessionId) return;
+    screenConnected = true;
+    document.getElementById("screen-connection").hidden = true;
     syncDynamicNodes(state.dynamicNodes);
     if (Array.isArray(state.controls)) {
       state.controls.forEach((entry) => {
@@ -1601,12 +1705,14 @@ Result<std::size_t> write_reactive_visualizer_html(
     updateSurfaceDisplay();
   }
 
-  screenChannel.addEventListener("message", (event) => {
+  window.addEventListener("message", (event) => {
     if (screenMode) {
-      applyScreenState(event.data);
+      if (event.source === window.opener) applyScreenState(event.data);
       return;
     }
-    if (event.data?.type === "patternsurface-screen-ready") {
+    if (event.source === displayWindow
+        && event.data?.type === "patternsurface-screen-ready"
+        && event.data.screenSessionId === screenSessionId) {
       sendScreenState();
     }
   });
@@ -1749,6 +1855,12 @@ Result<std::size_t> write_reactive_visualizer_html(
 
   sensitivity.addEventListener("input", () => {
     sensitivityValue.textContent = `${Number(sensitivity.value).toFixed(1)}x`;
+  });
+
+  masterIntensity.addEventListener("input", () => {
+    const intensity = Number(masterIntensity.value);
+    masterIntensityValue.textContent = `${Math.round(intensity * 100)}%`;
+    stage.style.setProperty("--master-intensity", intensity.toFixed(2));
   });
 
   featureChannel.addEventListener("change", updateSignalReadouts);
@@ -2305,6 +2417,27 @@ Result<std::size_t> write_reactive_visualizer_html(
         y: end.y - endDirection.y * offset
       };
       const pathData = `M ${start.x} ${start.y} C ${control1.x} ${control1.y}, ${control2.x} ${control2.y}, ${end.x} ${end.y}`;
+      const portType = startPort.dataset.type;
+      const markerId = `graph-arrow-${portType}`;
+      const markerSelector = `#${markerId}`;
+      if (!graphWires.querySelector(markerSelector)) {
+        const marker = document.createElementNS("http://www.w3.org/2000/svg", "marker");
+        marker.setAttribute("id", markerId);
+        marker.setAttribute("markerWidth", "8");
+        marker.setAttribute("markerHeight", "8");
+        marker.setAttribute("refX", "6");
+        marker.setAttribute("refY", "4");
+        marker.setAttribute("orient", "auto");
+        marker.setAttribute("viewBox", "0 0 8 8");
+        const arrow = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        arrow.setAttribute("d", "M0,0 L8,4 L0,8 Z");
+        arrow.setAttribute(
+          "fill",
+          getComputedStyle(startPort).getPropertyValue("--port-color").trim()
+        );
+        marker.appendChild(arrow);
+        graphWires.querySelector("defs").appendChild(marker);
+      }
       const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
       group.setAttribute("class", "graph-wire-group");
       group.setAttribute("data-from", edge.from);
@@ -2312,6 +2445,9 @@ Result<std::size_t> write_reactive_visualizer_html(
       const wire = document.createElementNS("http://www.w3.org/2000/svg", "path");
       wire.setAttribute("class", "graph-wire");
       wire.setAttribute("d", pathData);
+      wire.setAttribute("marker-end", `url(#${markerId})`);
+      wire.style.stroke =
+        getComputedStyle(startPort).getPropertyValue("--port-color").trim();
       const hitTarget = document.createElementNS("http://www.w3.org/2000/svg", "path");
       hitTarget.setAttribute("class", "graph-wire-hit");
       hitTarget.setAttribute("d", pathData);
@@ -2345,7 +2481,7 @@ Result<std::size_t> write_reactive_visualizer_html(
     const source = document.getElementById(pendingOutput);
     if (source.dataset.type !== port.dataset.type) {
       graphStatus.textContent =
-        `Port types differ: ${source.dataset.type} → ${port.dataset.type}`;
+        `Incompatible ports: ${source.dataset.type} cannot connect to ${port.dataset.type}`;
       return;
     }
     if (wouldCreateGraphCycle(source, port)) {
@@ -2520,6 +2656,7 @@ Result<std::size_t> write_reactive_visualizer_html(
     node.className = "graph-node";
     node.dataset.dynamicNode = "true";
     node.dataset.nodeType = kind;
+    node.dataset.domain = kind === "feature-select" ? "music" : "signal";
     node.dataset.inspector = kind;
     node.draggable = true;
     node.tabIndex = 0;
@@ -2874,14 +3011,29 @@ Result<std::size_t> write_reactive_visualizer_html(
   }
 
   document.getElementById("volume").dispatchEvent(new Event("input"));
+  masterIntensity.dispatchEvent(new Event("input"));
   updateGraphState();
   updatePlaybackState();
   updateCoordinateMap();
   selectGraphNode(document.getElementById("graph-source"));
   drawGraphConnections();
   if (screenMode) {
-    screenChannel.postMessage({ type: "patternsurface-screen-ready" });
-  } else if (!screenMode) {
+    if (window.opener) {
+      window.opener.postMessage({
+        type: "patternsurface-screen-ready",
+        screenSessionId
+      }, "*");
+      window.setTimeout(() => {
+        if (!screenConnected) {
+          document.getElementById("screen-connection").textContent =
+            "Waiting for the control desk to sync audio and visuals...";
+        }
+      }, 1800);
+    } else {
+      document.getElementById("screen-connection").textContent =
+        "Open this screen from the control desk to sync audio and visuals.";
+    }
+  } else {
     window.setInterval(sendScreenState, 50);
   }
   requestAnimationFrame(animate);

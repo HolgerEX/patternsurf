@@ -141,10 +141,14 @@ void test_reactive_visualizer_contains_generated_curves_and_audio_controls()
         "audio features animate the existing SVG geometry");
     expect(html.find("id=\"open-screen\"") != std::string::npos
             && html.find("window.open(") != std::string::npos
-            && html.find("BroadcastChannel(") != std::string::npos
-            && html.find("screenChannel.postMessage(screenState())")
-                != std::string::npos,
-        "the control page opens and synchronizes a separate screen window");
+            && html.find("displayWindow.postMessage(screenState(), \"*\")")
+                != std::string::npos
+            && html.find("window.opener.postMessage({") != std::string::npos
+            && html.find("event.source === window.opener") != std::string::npos
+            && html.find("event.data.screenSessionId === screenSessionId")
+                != std::string::npos
+            && html.find("BroadcastChannel(") == std::string::npos,
+        "the control page syncs a session-validated screen window across file pages");
     expect(html.find("id=\"graph-source\"") != std::string::npos
             && html.find("id=\"graph-analysis\"") != std::string::npos
             && html.find("id=\"graph-mapping\"") != std::string::npos
@@ -174,8 +178,20 @@ void test_reactive_visualizer_contains_generated_curves_and_audio_controls()
             && html.find("function vectorInput(portId") != std::string::npos
             && html.find("data-type=\"scalar\"") != std::string::npos
             && html.find("data-type=\"vector\"") != std::string::npos
-            && html.find("dragstart") != std::string::npos,
+            && html.find("dragstart") != std::string::npos
+            && html.find("graph-legend") != std::string::npos
+            && html.find("data-domain=\"music\"") != std::string::npos
+            && html.find("data-domain=\"pattern\"") != std::string::npos
+            && html.find("data-domain=\"geometry\"") != std::string::npos
+            && html.find(".graph-port[data-type=\"scalar\"]") != std::string::npos
+            && html.find("cannot connect to") != std::string::npos,
         "typed scalar/vector signal blocks are evaluated and rewired in graph");
+    expect(html.find("id=\"master-intensity\"") != std::string::npos
+            && html.find("stage.style.setProperty(\"--master-intensity\"")
+                != std::string::npos
+            && html.find("#stage > svg { filter: brightness(var(--master-intensity, 1)); }")
+                != std::string::npos,
+        "the lighting desk exposes a master intensity control for rendered output");
     expect(html.find("gray-scott-frame") != std::string::npos
             && html.find("automata-frame") != std::string::npos
             && html.find("data-variant=\"3\"") != std::string::npos
@@ -221,6 +237,11 @@ void test_reactive_visualizer_contains_generated_curves_and_audio_controls()
             && screen_html.find("height: 100dvh;") != std::string::npos
             && screen_html.find("body.screen-mode #stage") != std::string::npos,
         "screen page fills the viewport with the visual output");
+    expect(screen_html.find("Open this screen from the control desk to sync audio and visuals.")
+                != std::string::npos
+            && screen_html.find("Connecting to control desk...")
+                != std::string::npos,
+        "standalone screen pages explain how to connect to the live control desk");
 }
 
 void test_reactive_visualizer_rejects_malformed_simulation_frames()
