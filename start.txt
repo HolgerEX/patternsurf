@@ -1,14 +1,16 @@
-====== PatternSurface Engine ======
+====== PatternSurface Music Visualizer ======
 
-PatternSurface is a general-purpose procedural pattern engine for evolving regions on parametrized surfaces. The implementation target is **Linux + C++20**, with a standalone core library, a headless command-line program, and a Qt desktop editor.
+PatternSurface is music visualization software for creating procedural visuals that respond to live or recorded audio. It should support both live performance and synchronized offline audio/video rendering.
 
-The mathematical foundation is a two-dimensional parameter domain embedded into three-dimensional space by a surface map:
+The central workflow is:
 
 <code>
-r(u,v) = (x(u,v), y(u,v), z(u,v)),  (u,v) in D subset R^2.
+audio source -> time-aligned analysis features -> visual controls -> rendered scene
 </code>
 
-Partitions and patterns are defined in the original parameter coordinates (u,v). A region may have its own pattern generator, dynamic state, coordinate transform, and boundary policies. Regions may move, appear, disappear, split, and merge over time.
+TouchDesigner is a reference for procedural, real-time audiovisual authoring, not a feature-parity target. The existing surface, partition, curve, field, and cellular-automaton code remains useful as a family of optional visual sources; users should not need to build a geometric pattern project just to visualize music.
+
+The current implementation baseline remains C++20 with a headless core, CLI, and planned Qt desktop application. Audio backend and target-platform scope need revisiting for the new product direction.
 
 ===== How to use this documentation =====
 
@@ -33,17 +35,16 @@ Coding handoff prompts are supplied separately in the `prompts/` directory. Use 
 
 ===== Core principles =====
 
-  - **Parameter domain first:** (u,v) is the canonical domain for subdivisions and pattern generation.
-  - **3D surface always:** the main object is a parametrized surface r(u,v); a plane is a special case.
-  - **Shared boundaries:** adjacent regions reference the same interface entity, not duplicate independent copies.
-  - **Topology is explicit:** region creation, deletion, splitting and merging are events validated by a partition manager.
-  - **Generator independence:** PDEs, cellular automata, geometric patterns and future methods implement a common lifecycle but retain method-specific state and mathematics.
-  - **Boundary-aware composition:** boundary policies are explicit, typed, testable, and checked for compatibility.
-  - **Core without GUI dependency:** the mathematical and simulation library must work headlessly.
+  - **Audio first:** audio sources and a shared audio/visual clock drive the product workflow.
+  - **Time alignment:** analysis features, live frames, and offline renders refer to explicit source timestamps.
+  - **Separate stages:** audio acquisition, analysis, feature mapping, visual composition, and rendering remain independently testable.
+  - **Visual-source independence:** procedural patterns, fields, curves, and surfaces are sources that can be controlled by audio; they are not the product's only output.
+  - **One visual model:** live preview and offline export evaluate the same composition at different output rates.
+  - **Headless core:** audio analysis, scene evaluation, and offline rendering must work without GUI state.
   - **Incremental delivery:** each implementation phase must build and pass tests before the next phase begins.
 
 ===== First-release definition =====
 
-The first usable release can define a plane or cylinder patch, partition its parameter domain, assign vector-field, PDE and cellular-automaton generators to regions, configure boundary behavior, evolve geometry through validated events, display a 2D parameter-space view and a 3D surface view, save/load projects, and export static results through both GUI and CLI.
+The first usable release should load or capture audio, derive a small set of useful features such as amplitude and frequency bands, map those features to visual parameters, preview the result live, and render an audio-synchronized video offline. It should save and reopen visualization projects. Existing surface and pattern generators can be used as optional visual sources, while evolving partitions and advanced numerical generators remain later extensions.
 
 See [[patternsurface:roadmap|Implementation roadmap]] for the ordered plan and acceptance gates.

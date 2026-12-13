@@ -2,7 +2,7 @@
 
 ===== Design goal =====
 
-A generator is a process that initializes, advances, evaluates and persists a pattern state over a region. It is not required to output an image. It may output fields, curves, points, discrete states, meshes or other typed pattern primitives.
+In the music-visualization product, procedural generators are visual sources controlled by audio features and other project signals. A generator is a process that initializes, advances, evaluates and persists visual state; it is not required to output an image. It may output fields, curves, points, discrete states, meshes or other typed pattern primitives.
 
 The common interface should standardize lifecycle and interoperability while retaining method-specific mathematical semantics.
 

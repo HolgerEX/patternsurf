@@ -2,60 +2,51 @@
 
 ===== Architectural rule =====
 
-The core defines mathematical meaning and state transitions. UI and rendering are clients of the core, not owners of domain logic. No UI, rendering or third-party geometry type should leak into core public interfaces.
+The core defines project, time, and state-transition contracts. Audio I/O, analysis, visual composition, rendering, and UI are clients of those contracts, not owners of each other's domain logic. No UI, rendering, audio-backend, or third-party geometry type should leak into core public interfaces.
 
 ===== Modules =====
 
 ^ Module ^ Responsibilities ^ Must not own ^
-| core | IDs, errors, time conventions, capability descriptors, shared utilities | Qt, OpenGL, backend-specific geometry types |
-| surface | Parameter domains, surface patches, charts, metric evaluation, coordinate maps | Region topology, pattern rendering |
-| geometry | 2D primitives, curves, intersections and geometric predicates behind an adapter | Generator semantics |
-| partition | Faces/regions, shared boundaries, adjacency, validation, topology transactions and lifecycle events | Generator-specific state evolution |
-| fields | Typed continuous/discrete field abstractions, sampling and interpolation contracts | Rendering policy |
-| generators | Pattern algorithms and per-generator state | GUI widgets, project-wide topology mutation |
-| constraints | Boundary policies, capability checks, residuals, priorities and diagnostics | Ad hoc geometry mutation |
-| discretization | Grids, meshes, cell neighborhoods and mappings to regions | Project UI state |
-| numerics | PDE operators, time integrators, linear/nonlinear solvers and convergence diagnostics | Qt and renderer state |
-| simulation | Scheduler, simulation time, event ordering, state snapshots and replay | Drawing code |
-| project | Versioned serialization, migration and validation | GUI widget serialization |
-| render | Field/output conversion, tessellation, 2D/3D drawing and export | Authoritative model state |
-| UI | Editing workflow, inspectors, views, undo/redo commands | Numerical algorithms and topology rules |
-| CLI | Headless validation, simulation and export commands | Duplicate core logic |
+| core | IDs, errors, project/time contracts, shared utilities | Qt, OpenGL, audio-backend and geometry-library types |
+| audio | File/device sources, decoding, playback/capture buffers, source clock | Visual mapping and rendering policy |
+| analysis | Timestamped features such as envelopes, frequency bands, and beat/onset events | Audio-device ownership, scene state |
+| mapping | Feature-to-parameter transforms, scaling, smoothing, and control signals | Audio capture and drawing |
+| visual sources | Curves, fields, surfaces, particles, and other procedural content | Audio-device I/O, window state |
+| composition | Layer/scene configuration and evaluation of visual sources with control signals | Audio callback work, graphics API state |
+| surface/geometry/partition | Optional parameter domains, surfaces, regions, and geometric visual sources | Audio transport and project UI state |
+| numerics | PDE operators, time integrators, cellular automata, and numerical diagnostics | Audio I/O and renderer state |
+| render | Scene evaluation to frames, compositing, display/export representations | Authoritative project state |
+| output | Live display and synchronized audio/video file output | Visual-source semantics |
+| project | Versioned serialization, migration, and validation | GUI widget serialization |
+| UI | Audio transport, visual authoring, inspectors, views, and export workflow | Audio DSP deadlines, numerical algorithms |
+| CLI | Headless analysis, rendering, and export commands | Duplicate core logic |
 
 ===== Dependency direction =====
 
 <code>
-core
-  ^
-surface  geometry  partition  fields
-  ^         ^          ^        ^
-  +---------+----------+--------+
-             generators
-                 ^
-    constraints / discretization
-                 ^
-              numerics
-                 ^
-             simulation
-                 ^
-        project / render / CLI / UI
+audio sources -> audio clock -> analysis features -> feature mappings
+                                            \             /
+visual sources --------------------------> composition -> render -> outputs
+
+project / UI / CLI configure and consume the pipeline through core-facing types
 </code>
 
-This is a conceptual dependency sketch. Some services may depend on one another through narrow interfaces, but dependency inversion must prevent cycles. The UI and render layers may depend on core-facing abstractions; the core cannot depend on Qt or OpenGL.
+This is a conceptual dependency sketch. Audio callbacks should only move bounded audio data; analysis and rendering must not block device deadlines. Live and offline output should evaluate the same composition against a shared timeline. Dependency inversion must prevent cycles, and the core cannot depend on Qt, OpenGL, or a specific audio backend.
 
 ===== Repository targets =====
 
 Suggested CMake targets:
   * `pattern_core`
-  * `pattern_surface`
-  * `pattern_geometry`
-  * `pattern_partition`
-  * `pattern_generators`
-  * `pattern_constraints`
+  * `pattern_audio`
+  * `pattern_analysis`
+  * `pattern_mapping`
+  * `pattern_visual_sources`
+  * `pattern_composition`
+  * `pattern_surface` / `pattern_geometry` / `pattern_partition`
   * `pattern_numerics`
-  * `pattern_simulation`
   * `pattern_project`
   * `pattern_render`
+  * `pattern_output`
   * `pattern_cli`
   * `pattern_ui`
   * unit and integration test targets
@@ -70,4 +61,4 @@ Use structured error results for expected failures such as invalid geometry, uns
 
 ===== Extension model =====
 
-Initially generators and geometry implementations may be registered in compiled-in registries. The registry stores descriptors, constructors/factories and capabilities. Delay external binary plugins until ABI and lifecycle contracts stabilize. Version serialized generator identifiers independently of C++ class names.
+Initially audio sources, analysis processors, visual sources, and output backends may be registered in compiled-in registries. Store descriptors and factories behind stable value-oriented contracts. Delay external binary plugins until ABI and lifecycle contracts stabilize. Version serialized type identifiers independently of C++ class names.

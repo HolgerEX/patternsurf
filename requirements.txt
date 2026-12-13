@@ -2,9 +2,22 @@
 
 ===== Product goal =====
 
-PatternSurface generates visually coherent patterns on a parametrized surface whose parameter domain is subdivided into time-dependent regions. Each region may use a different pattern-generation process, while shared boundaries can impose relationships between adjacent processes.
+PatternSurface is music visualization software that turns live or recorded audio into controllable procedural visuals. It supports a real-time performance workflow and an offline workflow that renders visuals synchronized with an audio track.
 
-===== Required mathematical behavior =====
+TouchDesigner is a reference for procedural, audio-reactive authoring and real-time audiovisual workflows. The goal is not to reproduce its full feature set. Existing geometric pattern generation is retained as one visual-source family within the larger audio-to-visual pipeline.
+
+===== Product workflows =====
+
+  - Choose recorded audio or a supported live audio input.
+  - Preview playback and inspect time-aligned audio features.
+  - Map features to visual properties with controllable ranges and smoothing.
+  - Compose one or more visual sources into a scene.
+  - Display the scene live and render an audio-synchronized video offline.
+  - Save and reopen the source references, analysis choices, mappings, scene, and output settings.
+
+===== Existing procedural visual foundation =====
+
+These capabilities remain available for visual sources but are not mandatory steps in the main music-visualization workflow:
 
   - The ambient space is R^3.
   - A surface patch is represented by r:D->R^3, with D a subset of R^2.
@@ -21,16 +34,16 @@ PatternSurface generates visually coherent patterns on a parametrized surface wh
 
 ===== First-release functional requirements =====
 
-  - Surface definitions: plane and cylinder; interface permits future patches.
-  - Partition: create and edit regions; query adjacency; validate geometry; perform transactional split/merge/delete operations.
-  - Patterns: vector-field curves, one reaction-diffusion PDE generator, and one cellular automaton.
-  - Constraints: support at least one exact geometric condition and one soft compatibility objective; detect unsupported or contradictory policies.
-  - Dynamics: controlled boundary motion and scripted topology events with state-transfer policies.
-  - Coordinate maps: identity and configurable mapping to (h,k), including validity/capability checks.
-  - UI: edit parameter-space geometry, inspect regions and parameters, preview in 3D, control simulation, inspect errors.
-  - CLI: validate, simulate and export without GUI startup.
-  - Persistence: versioned project format and reproducible random seeds.
-  - Testing: unit, geometry invariant, numerical and integration coverage.
+  - Audio sources: load and play recorded audio; support live input through a platform audio adapter.
+  - Timeline: establish a shared audio clock and preserve source timestamps through analysis and visual evaluation.
+  - Analysis: provide initial amplitude/envelope and frequency-band features, with room for beat/onset features.
+  - Mapping: connect audio features to visual parameters with explicit scaling, smoothing, and validation.
+  - Visuals: provide a basic typed node graph for audio source -> analysis -> feature mapping and for surface/domain -> partition -> coordinate map -> visual source -> preview. Expose vector-field curves, a projected plane/cylinder view, Gray-Scott output, and a Life-like automaton as built-in sources.
+  - Live output: preview and display visuals in real time without placing audio-device work in the rendering/UI thread.
+  - Offline output: render video frames against the audio timeline and mux or otherwise preserve synchronization with the source audio.
+  - Persistence: save/reopen audio references, visual composition, mappings, and render settings in a versioned project.
+  - CLI: render a saved project without launching the desktop UI.
+  - Testing: cover known audio signals, feature values, mapping behavior, project round trips, and audio/video synchronization.
 
 ===== Non-functional requirements =====
 
@@ -40,6 +53,8 @@ PatternSurface generates visually coherent patterns on a parametrized surface wh
   - Stable IDs and explicit ownership; no ambiguous pointer lifetime across topology changes.
   - Useful diagnostics for invalid input, solver failure, infeasible constraints and unsupported generator combinations.
   - Testable abstractions and deterministic behavior where practical.
+  - Real-time processing must keep audio capture/playback deadlines separate from expensive analysis and rendering work.
+  - Offline rendering must use explicit timestamps and deterministic frame evaluation where practical.
   - Third-party licenses reviewed before distribution.
   - Avoid premature GPU dependence; CPU execution is the initial baseline.
 
@@ -47,13 +62,15 @@ PatternSurface generates visually coherent patterns on a parametrized surface wh
 
   - Full arbitrary-surface atlas simulation.
   - Universal solver that can automatically solve any PDE.
+  - Full TouchDesigner feature parity or unrestricted visual scripting.
   - Arbitrary scripting language and external binary plugin ABI.
   - Guaranteed exact geometry for every conceivable implicit or fractal boundary.
   - GPU compute as a requirement.
   - Manufacturing/fabrication certification.
+  - Advanced evolving-partition workflows as a requirement for the first music-visualization release.
 
 Deferred items should remain possible through abstractions but are not acceptance criteria for the first release.
 
 ===== Design constraints =====
 
-The partition representation must preserve shared-boundary identity. Generators cannot directly mutate the authoritative topology; they request changes through the partition/event API. Rendering must never define the authoritative geometry. A numerical grid is a discretization of the mathematical domain, not the domain itself.
+Audio acquisition, feature analysis, visual mapping, composition, and output must remain separate concepts. Live and offline paths must share the same visual evaluation model. Existing partition and geometry representations must preserve their invariants, but remain optional visual-source infrastructure rather than the top-level project model.

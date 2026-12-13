@@ -2,6 +2,9 @@
 #include "pattern/surface/cylinder_patch.hpp"
 #include "pattern/surface/domain2.hpp"
 #include "pattern/surface/plane_patch.hpp"
+#include "pattern/surface/polyhedron_patch.hpp"
+#include "pattern/surface/sphere_patch.hpp"
+#include "pattern/surface/torus_patch.hpp"
 
 #include <cmath>
 #include <cstdlib>
@@ -110,6 +113,84 @@ void test_cylinder_patch()
         "cylinder rejects points outside its domain");
 }
 
+void test_sphere_patch()
+{
+    const auto domain = pattern::Domain2::rectangle(0.0, 0.0, 1.0, 1.0);
+    expect(domain.has_value(), "sphere test domain is valid");
+    if (!domain) return;
+
+    expect(!pattern::SpherePatch::create(0.0, domain.value()),
+        "non-positive sphere radius is rejected");
+    const auto sphere = pattern::SpherePatch::create(2.0, domain.value());
+    expect(sphere.has_value(), "positive sphere radius is accepted");
+    if (!sphere) return;
+
+    const auto sample = sphere.value().evaluate({0.0, 0.5});
+    expect(sample.has_value(), "sphere evaluates a point in its chart");
+    if (sample) {
+        expect(close(sample.value().position.x, 2.0), "sphere equator x");
+        expect(close(sample.value().position.y, 0.0), "sphere equator y");
+        expect(close(sample.value().position.z, 0.0), "sphere equator z");
+        expect(std::isfinite(sample.value().du.y),
+            "sphere longitude tangent is finite");
+        expect(std::isfinite(sample.value().dv.z),
+            "sphere latitude tangent is finite");
+    }
+}
+
+void test_torus_patch()
+{
+    const auto domain = pattern::Domain2::rectangle(0.0, 0.0, 1.0, 1.0);
+    expect(domain.has_value(), "torus test domain is valid");
+    if (!domain) return;
+
+    expect(!pattern::TorusPatch::create(1.0, 1.0, domain.value()),
+        "self-intersecting torus radii are rejected");
+    const auto torus = pattern::TorusPatch::create(2.0, 0.5, domain.value());
+    expect(torus.has_value(), "ring torus radii are accepted");
+    if (!torus) return;
+
+    const auto sample = torus.value().evaluate({0.0, 0.0});
+    expect(sample.has_value(), "torus evaluates a point in its chart");
+    if (sample) {
+        expect(close(sample.value().position.x, 2.5), "torus outer ring x");
+        expect(close(sample.value().position.y, 0.0), "torus outer ring y");
+        expect(close(sample.value().position.z, 0.0), "torus outer ring z");
+        expect(std::isfinite(sample.value().du.y),
+            "torus major-circle tangent is finite");
+        expect(std::isfinite(sample.value().dv.z),
+            "torus tube-circle tangent is finite");
+    }
+}
+
+void test_polyhedron_patch()
+{
+    const auto domain = pattern::Domain2::rectangle(0.0, 0.0, 1.0, 1.0);
+    expect(domain.has_value(), "polyhedron test domain is valid");
+    if (!domain) return;
+
+    expect(!pattern::PolyhedronPatch::octahedron(-1.0, domain.value()),
+        "non-positive octahedron radius is rejected");
+    const auto octahedron =
+        pattern::PolyhedronPatch::octahedron(1.5, domain.value());
+    expect(octahedron.has_value(), "positive octahedron radius is accepted");
+    if (!octahedron) return;
+
+    const auto sample = octahedron.value().evaluate({0.0, 0.5});
+    expect(sample.has_value(), "octahedron patch evaluates a point");
+    if (sample) {
+        expect(close(sample.value().position.x, 1.5),
+            "octahedron equator maps to its positive x vertex");
+        expect(close(sample.value().position.y, 0.0),
+            "octahedron positive x vertex y");
+        expect(close(sample.value().position.z, 0.0),
+            "octahedron positive x vertex z");
+        expect(std::isfinite(sample.value().du.y)
+                && std::isfinite(sample.value().dv.z),
+            "piecewise polyhedron tangents remain finite");
+    }
+}
+
 void test_coordinate_maps()
 {
     const pattern::IdentityCoordinateMap identity;
@@ -158,6 +239,9 @@ int main()
     test_domain_validation();
     test_plane_patch();
     test_cylinder_patch();
+    test_sphere_patch();
+    test_torus_patch();
+    test_polyhedron_patch();
     test_coordinate_maps();
 
     if (failures != 0) {

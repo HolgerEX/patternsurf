@@ -34,6 +34,9 @@ add_library(pattern_core
     src/core/domain2.cpp
     src/surface/plane_patch.cpp
     src/surface/cylinder_patch.cpp
+    src/surface/sphere_patch.cpp
+    src/surface/torus_patch.cpp
+    src/surface/polyhedron_patch.cpp
 )
 add_library(PatternSurface::Core ALIAS pattern_core)
 
@@ -79,7 +82,10 @@ target_include_directories(pattern_generators
 )
 target_compile_features(pattern_generators PUBLIC cxx_std_20)
 
-add_library(pattern_render src/render/svg_export.cpp)
+add_library(pattern_render
+    src/render/reactive_visualizer.cpp
+    src/render/svg_export.cpp
+)
 add_library(PatternSurface::Render ALIAS pattern_render)
 target_link_libraries(pattern_render PUBLIC PatternSurface::Generators)
 target_include_directories(pattern_render
@@ -95,7 +101,11 @@ target_include_directories(pattern_core
 target_compile_features(pattern_core PUBLIC cxx_std_20)
 
 add_executable(pattern_cli apps/cli/main.cpp)
-target_link_libraries(pattern_cli PRIVATE PatternSurface::Render)
+target_link_libraries(pattern_cli PRIVATE
+    PatternSurface::Render
+    PatternSurface::Numerics
+    PatternSurface::Automata
+)
 target_compile_definitions(pattern_cli PRIVATE
     PATTERNSURF_VERSION="${PROJECT_VERSION}"
 )

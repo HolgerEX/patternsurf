@@ -2,6 +2,10 @@
 
 ===== Decisions already made =====
 
+  * Product direction: music visualization software for both live visual performance and synchronized offline rendering.
+  * TouchDesigner is a product reference for procedural, real-time audiovisual authoring; full feature parity is not a goal.
+  * Existing surface, partition, pattern, field, and automaton code is retained as optional visual-source infrastructure, not the top-level product workflow.
+  * The current Linux/C++20 baseline is retained temporarily; reassess platform scope before choosing an audio backend.
   * Language/platform: C++20 on Linux.
   * Application shape: independent core library, Qt desktop editor, headless CLI.
   * Ambient geometry: R^3.
@@ -17,6 +21,18 @@
   * External binary plugins, unrestricted scripting, full multi-chart simulation and GPU compute are deferred.
 
 ===== Questions to resolve during implementation =====
+
+**Node graph scope:** the first editor uses a small typed flow of audio source -> analysis -> feature mapping -> visual source -> preview. Decide which additional node categories and connection types are needed after testing this workflow; do not generalize to an unrestricted graph language prematurely.
+
+**Audio backend and platforms:** choose file playback, device capture, and any system-loopback support needed by the first target platforms. Keep backend-specific types out of the project and analysis APIs.
+
+**Real-time contract:** set a target preview frame rate and end-to-end control latency. Define which work is allowed on audio callbacks and which features may run asynchronously.
+
+**Analysis scope:** choose the initial feature set and define timestamp, window, smoothing, and beat/onset semantics. Distinguish measured audio features from user-authored control mappings.
+
+**Offline render contract:** choose audio/video containers and codecs, frame-rate behavior, and whether renders must be deterministic across runs or only synchronized.
+
+**Visual scope:** decide whether 2D visuals are the first release focus, whether 3D/surface output is required, and which existing pattern generators should be exposed in the initial authoring workflow.
 
 **Geometry backend:** select a library only after checking the needed curve/arrangement operations, numerical assumptions, build complexity, and license implications. Keep an adapter so it can be replaced.
 

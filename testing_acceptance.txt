@@ -2,27 +2,29 @@
 
 ===== Test layers =====
 
-**Unit tests:** coordinate maps, derivatives, vector/matrix operations, IDs, parameter validation, boundary residual calculations and serialization helpers.
+**Unit tests:** audio source contracts, timestamped feature extraction on known signals, feature mappings, coordinate maps, vector/matrix operations, IDs, parameter validation, boundary residual calculations and serialization helpers.
 
 **Geometry tests:** regularity, domain validity, intersections, edge/twin consistency, non-overlap, coverage policy, adjacency, and transactional topology edits.
 
-**Numerical tests:** known analytical solutions where possible, manufactured solutions, convergence as resolution changes, timestep stability checks, deterministic CA generations and remapping behavior.
+**Numerical/audio tests:** known analytical solutions where possible, manufactured solutions, convergence as resolution changes, timestep stability checks, deterministic CA generations, audio buffer/timestamp handling, and feature behavior at known sample rates and frequencies.
 
-**Integration tests:** load a project, construct surface/partition/generators, advance simulation, enforce boundary policies, serialize/reload and compare the final state.
+**Integration tests:** load a project and audio source, advance playback, extract features, evaluate mappings and visuals at explicit timestamps, serialize/reload, and compare the final state. Verify offline audio/video alignment and live-source failure handling.
+
+**Graph tests:** validate scalar/vector port compatibility, signal propagation through feature selection and math operations, internal clock/oscillator sources, and the effect of connected values on visual parameters and solver preset selection.
 
 **UI tests:** keep the first priority on core behavior and test UI actions that issue model commands; avoid making pixel-level screenshots the only correctness test.
 
 ===== Acceptance gates by phase =====
 
 ^ Phase ^ Required evidence ^
-| 0 Foundation | documented configure/build/test commands work from a clean checkout; core headers are GUI-independent |
-| 1 Geometry/partition | invariants validated; shared boundaries consistent; invalid transactions roll back |
-| 2 Generator API | different generators/configurations run in adjacent regions; output repeatable from fixed inputs |
-| 3 Constraints | exact and soft policies produce measured results; infeasibility is explicit |
-| 4 Numerics | PDE and CA known-answer tests pass; solver limits/failures are reported |
-| 5 Dynamics | event replay is deterministic within defined tolerances; partition valid at every committed state |
-| 6 Application | GUI workflow and headless CLI use the same core; save/load/export integration passes |
-| 7 Extensions | extension uses documented APIs; backward compatibility and regression tests updated |
+| 0 Product foundation | product direction, time model, audio backend boundary, and build/test commands are documented |
+| 1 Audio-to-visual slice | known audio produces expected features and a visible result through the shared scene evaluator |
+| 2 Reactive mapping | mapping ranges and smoothing behave deterministically; invalid mappings fail explicitly |
+| 3 Live workflow | live input and preview remain responsive within the selected latency/frame budget |
+| 4 Offline rendering | audio and rendered frames align to the documented timeline and survive project save/load |
+| 5 Authoring workflow | UI and CLI use the same project, analysis, and rendering libraries |
+| 6 Optional procedural sources | geometry, PDE, CA, and other visual sources pass their domain-specific tests |
+| 7 Extensions | extensions use documented APIs; compatibility and regression tests are updated |
 
 ===== Geometry invariants =====
 

@@ -19,6 +19,12 @@ The core should not assume every patch is globally injective or has an inverse. 
 
 **Cylinder patch:** one possible parametrization is r(u,v)=(R cos(u), R sin(u), v), with R>0 and an explicitly defined range for u. If the domain includes equivalent angular endpoints, represent the wraparound as a seam identification rather than accidentally treating it as two unrelated external boundaries.
 
+**Sphere patch:** `SpherePatch` uses longitude and a trimmed latitude span to avoid the singular poles. Longitude is periodic and its two domain edges represent the same seam. The current patch does not provide a multi-chart atlas, so it is a visualizable parameter patch rather than a globally regular sphere chart.
+
+**Torus patch:** `TorusPatch` implements a ring torus with major radius greater than its positive minor radius. Both angular coordinates wrap periodically; their domain edges are seam identifications.
+
+**Polyhedron patch:** `PolyhedronPatch::octahedron` maps directions radially onto an octahedron. It estimates tangents by finite differences; the mapping is not a face-based mesh representation and has derivative discontinuities at face transitions.
+
 **Custom patch:** developers can provide another implementation without modifying partition or generator code, provided it meets the regularity and domain contracts.
 
 ===== Parameter-domain geometry =====
@@ -56,6 +62,6 @@ Avoid global fixed tolerances. Geometric operations should use scale-aware toler
 
 ===== Surface tessellation and visualization =====
 
-Rendering samples the patch and evaluates r on a tessellation of the parameter domain. Tessellation is an approximation for visualization, not the authoritative surface definition. Track the relationship between parameter-space vertices and rendered vertices so patterns can be evaluated in (u,v).
+Rendering samples the patch and evaluates r on a tessellation of the parameter domain. Tessellation is an approximation for visualization, not the authoritative surface definition. Track the relationship between parameter-space vertices and rendered vertices so patterns can be evaluated in (u,v). The current browser prototype shows projected vector-field curves on plane, cylinder, trimmed sphere, ring torus, and octahedron patches; its surface-size signal changes the preview scale, not the patch metric or simulation mesh.
 
 A future multi-chart SurfaceAtlas must provide chart IDs, transition maps, overlap/identification rules and seam correspondence. It should be introduced before any implementation claims global support for sphere-like surfaces with chart singularities.

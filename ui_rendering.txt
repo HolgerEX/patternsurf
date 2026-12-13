@@ -2,43 +2,60 @@
 
 ===== UI architecture =====
 
-Build a Qt 6 desktop application, but keep Qt dependencies in the UI/application targets. A headless core and CLI must remain usable without a window server or OpenGL context.
+Build a Qt 6 desktop application, but keep Qt dependencies in the UI/application targets. A headless audio-analysis and offline-rendering core/CLI must remain usable without a window server or OpenGL context.
 
 Suggested workspace:
-  * parameter-space canvas (canonical view of region geometry and patterns);
-  * 3D surface viewport (evaluates the surface map and displays output on the object);
-  * region/project tree;
-  * property inspector for surface, region, generator, coordinate map and boundary policy;
-  * timeline and topology-event list;
-  * diagnostics panel for geometry validation, constraint residuals and solver errors.
+  * audio source and transport controls for file playback and supported live inputs;
+  * real-time visual preview/output;
+  * audio-feature and control-mapping inspector;
+  * scene/source list and visual-parameter controls;
+  * timeline and export settings;
+  * diagnostics for audio sources, analysis, mappings, rendering, and synchronization.
 
 ===== Initial interaction scope =====
 
-Users should be able to create/open/save a project; choose the surface; draw, select and move partition boundaries; split and merge regions; assign generator types and parameters; configure boundary policies; run/pause/step/reset; scrub simulation time; inspect failed conditions; and export supported output.
+Users should be able to create/open/save a visualization project; choose a file or live audio source; play, pause, and seek where supported; preview extracted features; map features to visual parameters; compose procedural visual sources; display visuals live; and render an audio-synchronized video offline.
 
-The parameter-space view is canonical. Editing in 3D, if added, must map selections/actions back to parameter coordinates using a defined picking/inverse-mapping method and handle ambiguous inverse mappings.
+The current prototype graph contains audio source/analysis, feature selection, internal signals, scalar/vector math, surface geometry, partition, coordinate map, boundary-policy diagnostics, vector-field curves, Gray-Scott, Life-like CA, and preview nodes. Signal/math blocks can be added repeatedly to form a typed directed acyclic network; connecting a block output to a parameter input routes its evaluated value there. The generated default scene uses the existing C++ modules: plane/cylinder patches, a two-region shared-edge partition, identity/affine coordinate maps, vector curves from both regions, Gray-Scott coefficient variants, and synchronous B3/S23 generations. Ports reject type mismatches and cycles. This remains a built-in node palette, not unrestricted scripting or arbitrary custom operators.
+
+Boundary diagnostics currently evaluate a documented explicit sample pair; they do not infer corresponding endpoints from generated vector curves. PDE and CA previews cycle precomputed outputs produced by the C++ simulators. Their displayed parameters describe the actual preset configuration; the browser is not running a new PDE solver when sliders or audio change.
 
 ===== Rendering pipeline =====
 
-Rendering consumes immutable snapshots or safe handles and produces display/export representations. It must not mutate authoritative geometry or simulation state. Cache generated meshes/textures where helpful, with explicit invalidation keyed to model/snapshot revisions.
+Rendering consumes immutable scene snapshots or safe handles and produces display/export representations. It must not mutate authoritative project, audio, or visual state. Cache generated meshes/textures where helpful, with explicit invalidation keyed to model/snapshot revisions.
 
-Surface visualization tessellates the parameter domain and evaluates r(u,v) at samples. Pattern output is evaluated in parameter coordinates and then mapped to the surface. The render path should distinguish parameter-space line width/spacing from screen-space or physical surface-space width/spacing.
+Audio features and visual parameters use a shared explicit timeline. Live rendering evaluates the current scene at the live audio time; offline rendering evaluates the same scene at requested frame timestamps. Surface visualization remains an optional source that tessellates the parameter domain and evaluates r(u,v). The render path should distinguish parameter-space line width/spacing from screen-space or physical surface-space width/spacing.
 
-Use Qt's OpenGL integration for the 3D viewport, but retain a CPU/headless path for export and automated tests. Renderer failure must not prevent project validation or non-OpenGL export.
+Use Qt's OpenGL integration for interactive rendering where appropriate, but retain a headless path for export and automated tests. Renderer failure must not prevent project validation or non-OpenGL analysis.
 
 ===== Export =====
 
-Initial export targets:
-  * PNG or another supported raster format for rendered images;
-  * SVG for output types that can be represented accurately as vector geometry;
-  * structured mesh/scene export as a later explicit feature.
+The first offline output target is a video file synchronized with its audio source. Still-image export remains useful for thumbnails and posters; SVG remains available for outputs that can be represented accurately as vector geometry. Streaming and external display protocols are later explicit features.
 
-Do not promise SVG for arbitrary continuous fields without a defined rasterization/vectorization rule. Embed or reference enough metadata to record the project/generator settings when useful for reproducibility.
+Do not promise lossless or deterministic output without defining the frame clock, audio policy, codec/container support, and behavior when a real-time renderer misses its target frame rate. Embed or reference enough metadata to reproduce project and rendering settings.
 
 ===== CLI =====
 
-Provide a CLI using the same project and simulation library. Initial commands should include help/version, validate-project, render/export, and simulate-to-time. Define nonzero exit codes for invalid project, unsupported generator, geometry error, solver failure and export error. Emit useful diagnostics to stderr and machine-readable output when requested.
+The first prototype creates a browser-based audio-reactive preview using the existing geometry and simulation modules:
+
+<code>
+cmake --preset debug
+cmake --build --preset debug
+./build/debug/pattern_cli --visualizer /tmp/patternsurface.html
+</code>
+
+On Windows PowerShell, use:
+
+<code>
+cmake --preset debug
+cmake --build --preset debug
+.\build\debug\pattern_cli.exe --visualizer .\build\debug\patternsurface.html
+</code>
+
+Open the generated HTML file in a modern browser and choose a local audio file. Use the graph's ports to disconnect/reconnect type-compatible edges, drag nodes to rearrange them, choose the parameter-space or projected plane/cylinder view, and switch between identity/affine coordinate maps. Feature Select converts an audio band to a scalar; Internal Signal provides constant, time-ramp, and sine sources; Scalar Math combines scalar inputs; Vector Compose creates an (x,y) signal. These can drive vector motion, color, scale, preview offset, solver rate, and Gray-Scott feed/kill coefficient presets. The PDE node selects the nearest of nine F/K combinations precomputed by the C++ simulator. The partition remains a fixed two-region demo, and the boundary panel shows an explicit sample pair rather than inferred curve matching. PDE/CA frames use the existing C++ models on their documented rectangular domains. This prototype does not capture live devices, continuously solve arbitrary PDE coefficients, edit topology, persist graph edits, or export encoded video.
+
+The longer-term CLI should use the same audio, analysis, project, and rendering libraries as the desktop app. Planned commands include analyze-audio, validate-project, and render/export. Define nonzero exit codes for invalid project, unsupported source, analysis failure, synchronization error, and export failure. Emit useful diagnostics to stderr and machine-readable output when requested.
 
 ===== UI state versus project state =====
 
-Separate persistent project/model state from ephemeral UI state such as panel layout, selection, camera view and open inspector. Save UI preferences separately or in a clearly versioned optional section. Undo/redo should call model commands/transactions rather than directly editing widget state.
+Separate persistent project/model state from ephemeral UI state such as panel layout, selection, camera view and open inspector. Projects should persist audio source references, analysis and mapping configuration, visual composition, and output settings, not transient device handles or widget state. Save UI preferences separately or in a clearly versioned optional section. Undo/redo should call model commands rather than directly editing widget state.
