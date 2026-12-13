@@ -323,7 +323,8 @@ Result<std::size_t> write_reactive_visualizer_html(
     const CurveSet& curves,
     const Domain2& domain,
     SvgExportOptions options,
-    const ReactiveVisualizerAssets& assets)
+    const ReactiveVisualizerAssets& assets,
+    bool screen_mode)
 {
     if (!valid_gray_scott_assets(assets)
         || !valid_frames(
@@ -421,6 +422,18 @@ Result<std::size_t> write_reactive_visualizer_html(
     .brand-name { font-size: 13px; font-weight: 750; letter-spacing: 0.13em; }
     .brand-caption { margin-top: 3px; color: var(--muted); font-size: 11px; }
     .topbar-right { display: flex; align-items: center; gap: 10px; }
+    #open-screen {
+      min-height: 30px;
+      padding: 0 11px;
+      border: 1px solid rgba(115, 239, 211, 0.3);
+      border-radius: 8px;
+      background: rgba(67, 160, 143, 0.12);
+      color: #a9f3e4;
+      cursor: pointer;
+      font-size: 10px;
+      font-weight: 700;
+    }
+    #open-screen:hover { border-color: rgba(115, 239, 211, 0.6); }
     .mode-pill, .ready-pill {
       display: inline-flex;
       align-items: center;
@@ -828,6 +841,63 @@ Result<std::size_t> write_reactive_visualizer_html(
     .fullscreen-button:hover { border-color: rgba(115, 239, 211, 0.4); color: var(--mint); }
     .fullscreen-button svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.7; }
 
+    body.screen-mode {
+      width: 100vw;
+      height: 100vh;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      background: #080a11;
+    }
+    body.screen-mode .app-shell {
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      margin: 0;
+      padding: 0;
+    }
+    body.screen-mode .topbar,
+    body.screen-mode .graph-panel,
+    body.screen-mode .canvas-heading,
+    body.screen-mode .canvas-footer,
+    body.screen-mode .sidebar,
+    body.screen-mode .bottom-note {
+      display: none !important;
+    }
+    body.screen-mode .workspace {
+      display: block;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+    }
+    body.screen-mode .canvas-panel {
+      width: 100%;
+      height: 100%;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      box-shadow: none;
+    }
+    body.screen-mode #stage {
+      position: fixed;
+      z-index: 0;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      margin: 0;
+      aspect-ratio: auto;
+      border: 0;
+      border-radius: 0;
+      background: #080a11;
+    }
+    body.screen-mode #stage::after,
+    body.screen-mode .stage-label,
+    body.screen-mode .stage-crosshair {
+      display: none !important;
+    }
+
     @media (max-width: 900px) {
       .app-shell { padding: 17px; }
       .workspace { grid-template-columns: minmax(0, 1fr) 285px; gap: 12px; }
@@ -855,7 +925,9 @@ Result<std::size_t> write_reactive_visualizer_html(
     }
   </style>
 </head>
-<body>
+<body)HTML"
+        << (screen_mode ? " class=\"screen-mode\"" : "")
+        << R"HTML(>
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
@@ -868,6 +940,7 @@ Result<std::size_t> write_reactive_visualizer_html(
         </div>
       </div>
       <div class="topbar-right">
+        <button id="open-screen" type="button">Open Screen</button>
         <div class="mode-pill">AUDIO REACTIVE / NODE GRAPH</div>
         <div class="ready-pill" id="play-state"><span class="ready-dot"></span><span id="play-state-label">READY</span></div>
       </div>
@@ -1226,6 +1299,14 @@ Result<std::size_t> write_reactive_visualizer_html(
 
   <script>
 (() => {
+  const screenMode = document.body.classList.contains("screen-mode");
+  const pageUrl = new URL(window.location.href);
+  const controlPath = pageUrl.searchParams.get("controlPath") || pageUrl.pathname;
+  const screenSessionId = pageUrl.searchParams.get("screenSession")
+    || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+  const screenChannel = new BroadcastChannel(
+    `patternsurface:${controlPath}:${screenSessionId}`
+  );
   const fileInput = document.getElementById("audio-file");
   const chooseTrack = document.getElementById("choose-track");
   const audio = document.getElementById("audio");
@@ -1336,6 +1417,199 @@ Result<std::size_t> write_reactive_visualizer_html(
     "graph-boundary", "graph-vector", "graph-gray-scott", "graph-automata",
     "graph-preview"
   ];
+  let displayWindow = null;
+  let remoteAudioLoaded = false;
+  let remoteAudioPlaying = false;
+  let remoteAudioTime = 0;
+
+  function screenPageUrl() {
+    const url = new URL(window.location.href);
+    url.search = "";
+    url.hash = "";
+    const extension = url.pathname.match(/^(.*)(\.[^./]+)$/);
+    url.pathname = extension
+      ? `${extension[1]}-screen${extension[2]}`
+      : `${url.pathname}-screen.html`;
+    url.searchParams.set("controlPath", pageUrl.pathname);
+    url.searchParams.set("screenSession", screenSessionId);
+    return url.href;
+  }
+
+  function screenState() {
+    return {
+      type: "patternsurface-state",
+      controls: [...document.querySelectorAll(
+        "input[id]:not([type=file]), select[id], button[id][aria-pressed]"
+      )].map((control) => ({
+        id: control.id,
+        value: control.value,
+        checked: control.checked,
+        pressed: control.getAttribute("aria-pressed")
+      })),
+      connections: graphConnections,
+      layoutOrder: graphNodePositions,
+      graphOrder: [...graphCanvas.querySelectorAll(".graph-node")]
+        .map((node) => node.id),
+      dynamicNodes: [...graphCanvas.querySelectorAll(
+        '.graph-node[data-dynamic-node="true"]'
+      )].map((node) => node.outerHTML),
+      graphRunning,
+      palette,
+      simulationTime,
+      automataTime,
+      selectedPdeFrame,
+      selectedAutomataFrame,
+      stageClasses: ["surface-mode", "affine-map", "identity-map"]
+        .filter((name) => stage.classList.contains(name)),
+      pdeVisible: simulationOverlay.dataset.pdeVisible,
+      caVisible: simulationOverlay.dataset.caVisible,
+      audioLoaded: Boolean(audio.src),
+      audioPlaying: Boolean(audio.src && !audio.paused && !audio.ended),
+      audioTime: audio.src ? audio.currentTime : simulationTime,
+      trackName: document.getElementById("track-name").textContent,
+      audioSignals: latestAudioSignals
+    };
+  }
+
+  function sendScreenState() {
+    if (screenMode) return;
+    screenChannel.postMessage(screenState());
+  }
+
+  function syncDynamicNodes(markup) {
+    if (!Array.isArray(markup)) return;
+    const nodes = [];
+    for (const html of markup) {
+      if (typeof html !== "string") continue;
+      const template = document.createElement("template");
+      template.innerHTML = html;
+      const node = template.content.firstElementChild;
+      if (node && node.matches('.graph-node[data-dynamic-node="true"]')) {
+        nodes.push(node);
+      }
+    }
+    const incomingIds = new Set(nodes.map((node) => node.id));
+    graphCanvas.querySelectorAll('.graph-node[data-dynamic-node="true"]')
+      .forEach((node) => {
+        if (!incomingIds.has(node.id)) node.remove();
+      });
+    nodes.forEach((node) => {
+      if (document.getElementById(node.id)) return;
+      graphCanvas.appendChild(node);
+      attachGraphNode(node);
+    });
+  }
+
+  function applyScreenState(state) {
+    if (!screenMode || !state || state.type !== "patternsurface-state") return;
+    syncDynamicNodes(state.dynamicNodes);
+    if (Array.isArray(state.controls)) {
+      state.controls.forEach((entry) => {
+        if (!entry || typeof entry.id !== "string") return;
+        const control = document.getElementById(entry.id);
+        if (!control) return;
+        if (typeof entry.value === "string" && control.value !== entry.value) {
+          control.value = entry.value;
+          control.dispatchEvent(new Event("input", { bubbles: true }));
+          if (control.tagName === "SELECT") {
+            control.dispatchEvent(new Event("change", { bubbles: true }));
+          }
+        }
+        if (typeof entry.checked === "boolean") {
+          control.checked = entry.checked;
+        }
+        if (entry.pressed === "true" || entry.pressed === "false") {
+          control.setAttribute("aria-pressed", entry.pressed);
+        }
+      });
+    }
+    if (Array.isArray(state.connections)) {
+      graphConnections = state.connections.filter((edge) =>
+        edge
+        && typeof edge.from === "string"
+        && typeof edge.to === "string"
+        && document.getElementById(edge.from)
+        && document.getElementById(edge.to)
+      );
+    }
+    if (Array.isArray(state.layoutOrder)) {
+      graphNodePositions.splice(
+        0,
+        graphNodePositions.length,
+        ...state.layoutOrder.filter((id) => typeof id === "string")
+      );
+    }
+    if (Array.isArray(state.graphOrder)) {
+      const currentOrder = [...graphCanvas.querySelectorAll(".graph-node")]
+        .map((node) => node.id);
+      const nextOrder = state.graphOrder.filter((id) =>
+        typeof id === "string" && document.getElementById(id)
+      );
+      if (currentOrder.join("|") !== nextOrder.join("|")) {
+        nextOrder.forEach((id) => graphCanvas.appendChild(document.getElementById(id)));
+      }
+    }
+    graphRunning = state.graphRunning === true;
+    if (["aurora", "ember", "violet"].includes(state.palette)) {
+      palette = state.palette;
+    }
+    if (Number.isFinite(state.simulationTime)) {
+      simulationTime = state.simulationTime;
+    }
+    if (Number.isFinite(state.automataTime)) {
+      automataTime = state.automataTime;
+    }
+    if (Number.isFinite(state.selectedPdeFrame)) {
+      selectedPdeFrame = state.selectedPdeFrame;
+    }
+    if (Number.isFinite(state.selectedAutomataFrame)) {
+      selectedAutomataFrame = state.selectedAutomataFrame;
+    }
+    if (Array.isArray(state.stageClasses)) {
+      stage.classList.remove("surface-mode", "affine-map", "identity-map");
+      state.stageClasses.forEach((name) => {
+        if (["surface-mode", "affine-map", "identity-map"].includes(name)) {
+          stage.classList.add(name);
+        }
+      });
+    }
+    simulationOverlay.dataset.pdeVisible =
+      state.pdeVisible === "true" ? "true" : "false";
+    simulationOverlay.dataset.caVisible =
+      state.caVisible === "true" ? "true" : "false";
+    remoteAudioLoaded = state.audioLoaded === true;
+    remoteAudioPlaying = state.audioPlaying === true;
+    remoteAudioTime = Number.isFinite(state.audioTime) ? state.audioTime : 0;
+    if (typeof state.trackName === "string") {
+      document.getElementById("track-name").textContent = state.trackName;
+      document.getElementById("graph-track-name").textContent = state.trackName;
+    }
+    if (state.audioSignals && ["amplitude", "bass", "mids", "highs"].every(
+      (key) => Number.isFinite(state.audioSignals[key])
+    )) {
+      latestAudioSignals = state.audioSignals;
+      audioDrive = remoteAudioPlaying
+        ? Math.min(
+            1,
+            latestAudioSignals.bass
+              + latestAudioSignals.mids
+              + latestAudioSignals.highs)
+        : 0;
+    }
+    updateGraphState();
+    updateSignalReadouts();
+    updateSurfaceDisplay();
+  }
+
+  screenChannel.addEventListener("message", (event) => {
+    if (screenMode) {
+      applyScreenState(event.data);
+      return;
+    }
+    if (event.data?.type === "patternsurface-screen-ready") {
+      sendScreenState();
+    }
+  });
 
   function initializeAudioGraph() {
     if (analyser) return;
@@ -1352,6 +1626,12 @@ Result<std::size_t> write_reactive_visualizer_html(
     analyser.connect(audioContext.destination);
     waveform = new Uint8Array(analyser.fftSize);
     spectrum = new Uint8Array(analyser.frequencyBinCount);
+  }
+
+  function audioIsActive() {
+    return screenMode
+      ? remoteAudioLoaded && remoteAudioPlaying
+      : Boolean(analyser && !audio.paused && !audio.ended);
   }
 
   function setStatus(message, isError = false) {
@@ -1490,6 +1770,30 @@ Result<std::size_t> write_reactive_visualizer_html(
     }
   });
 
+  document.getElementById("open-screen").addEventListener("click", () => {
+    if (displayWindow && !displayWindow.closed) {
+      displayWindow.focus();
+      sendScreenState();
+      return;
+    }
+    const windowFeatures = [
+      "popup=yes",
+      `width=${window.screen.availWidth}`,
+      `height=${window.screen.availHeight}`,
+      "left=0",
+      "top=0"
+    ].join(",");
+    displayWindow = window.open(
+      screenPageUrl(), "PatternSurfaceScreen", windowFeatures
+    );
+    if (!displayWindow) {
+      setStatus("The screen window was blocked. Allow pop-ups and try again.", true);
+      return;
+    }
+    displayWindow.focus();
+    window.setTimeout(sendScreenState, 300);
+  });
+
   stage.addEventListener("dragover", (event) => {
     event.preventDefault();
     stage.classList.add("dragging");
@@ -1537,7 +1841,9 @@ Result<std::size_t> write_reactive_visualizer_html(
   }
 
   function internalSignal(node = document.getElementById("graph-signal")) {
-    const time = audio.src ? audio.currentTime : simulationTime;
+    const time = screenMode
+      ? remoteAudioTime
+      : audio.src ? audio.currentTime : simulationTime;
     const kind = node.querySelector('[data-control="kind"]').value;
     const frequency = Number(node.querySelector('[data-control="frequency"]').value);
     const value = Number(node.querySelector('[data-control="value"]').value);
@@ -1575,8 +1881,12 @@ Result<std::size_t> write_reactive_visualizer_html(
     const outputName = port.dataset.portName;
 
     if (nodeType === "audio-source" && outputName === "audio") {
-      return audio.src
-        ? { file: document.getElementById("track-name").textContent, playing: !audio.paused }
+      const loaded = screenMode ? remoteAudioLoaded : Boolean(audio.src);
+      return loaded
+        ? {
+            file: document.getElementById("track-name").textContent,
+            playing: screenMode ? remoteAudioPlaying : !audio.paused
+          }
         : null;
     }
     if (nodeType === "audio-analysis" && outputName === "features") {
@@ -1744,7 +2054,10 @@ Result<std::size_t> write_reactive_visualizer_html(
         : null;
     }
     if (nodeType === "preview" && outputName === "image") {
-      return { time: audio.currentTime, running: graphRunning };
+      return {
+        time: screenMode ? remoteAudioTime : audio.currentTime,
+        running: graphRunning
+      };
     }
     return null;
   }
@@ -2399,7 +2712,7 @@ Result<std::size_t> write_reactive_visualizer_html(
     const elapsed = Math.min(0.1, Math.max(0, (now - previousAnimationTime) / 1000));
     previousAnimationTime = now;
     audioDrive = 0;
-    if (analyser && !audio.paused && !audio.ended) {
+    if (!screenMode && analyser && !audio.paused && !audio.ended) {
       analyser.getByteTimeDomainData(waveform);
       analyser.getByteFrequencyData(spectrum);
       let squareSum = 0;
@@ -2416,6 +2729,15 @@ Result<std::size_t> write_reactive_visualizer_html(
       setMeter("bass", bass);
       setMeter("mids", mids);
       setMeter("highs", highs);
+    }
+    if (screenMode) {
+      audioDrive = audioIsActive()
+        ? Math.min(
+            1,
+            latestAudioSignals.bass
+              + latestAudioSignals.mids
+              + latestAudioSignals.highs)
+        : 0;
     }
 
     updateSignalReadouts();
@@ -2455,7 +2777,7 @@ Result<std::size_t> write_reactive_visualizer_html(
       automataTime += elapsed * automataRate;
     }
 
-    if (analyser && !audio.paused && !audio.ended) {
+    if (audioIsActive()) {
       const { amplitude, bass, mids, highs } = latestAudioSignals;
       if (graphRunning && branchIsActive("vector")) {
         const response = Number(sensitivity.value);
@@ -2557,6 +2879,11 @@ Result<std::size_t> write_reactive_visualizer_html(
   updateCoordinateMap();
   selectGraphNode(document.getElementById("graph-source"));
   drawGraphConnections();
+  if (screenMode) {
+    screenChannel.postMessage({ type: "patternsurface-screen-ready" });
+  } else if (!screenMode) {
+    window.setInterval(sendScreenState, 50);
+  }
   requestAnimationFrame(animate);
 })();
 </script>

@@ -48,6 +48,7 @@ struct ReactiveVisualizerAssets {
     const CurveSet& curves,
     const Domain2& domain,
     SvgExportOptions options = {},
-    const ReactiveVisualizerAssets& assets = {});
+    const ReactiveVisualizerAssets& assets = {},
+    bool screen_mode = false);
 
 }  // namespace pattern

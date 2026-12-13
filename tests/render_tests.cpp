@@ -139,6 +139,12 @@ void test_reactive_visualizer_contains_generated_curves_and_audio_controls()
     expect(html.find("visual.setAttribute(") != std::string::npos
             && html.find("\"transform\",") != std::string::npos,
         "audio features animate the existing SVG geometry");
+    expect(html.find("id=\"open-screen\"") != std::string::npos
+            && html.find("window.open(") != std::string::npos
+            && html.find("BroadcastChannel(") != std::string::npos
+            && html.find("screenChannel.postMessage(screenState())")
+                != std::string::npos,
+        "the control page opens and synchronizes a separate screen window");
     expect(html.find("id=\"graph-source\"") != std::string::npos
             && html.find("id=\"graph-analysis\"") != std::string::npos
             && html.find("id=\"graph-mapping\"") != std::string::npos
@@ -199,6 +205,22 @@ void test_reactive_visualizer_contains_generated_curves_and_audio_controls()
     expect(html.find("</script>") != std::string::npos
             && html.find("</html>") != std::string::npos,
         "generated visualizer is a complete executable HTML document");
+
+    std::ostringstream screen_output;
+    const auto screen_written = pattern::write_reactive_visualizer_html(
+        screen_output, curves, domain.value(), {}, assets, true);
+    expect(screen_written.has_value() && screen_written.value() == 1,
+        "screen page reports its generated curve count");
+    const std::string screen_html = screen_output.str();
+    expect(screen_html.find("<body class=\"screen-mode\">") != std::string::npos
+            && screen_html.find("body.screen-mode .topbar") != std::string::npos
+            && screen_html.find("body.screen-mode .graph-panel") != std::string::npos
+            && screen_html.find("body.screen-mode .sidebar") != std::string::npos,
+        "screen page hides controls and supporting interface panels");
+    expect(screen_html.find("width: 100vw;") != std::string::npos
+            && screen_html.find("height: 100dvh;") != std::string::npos
+            && screen_html.find("body.screen-mode #stage") != std::string::npos,
+        "screen page fills the viewport with the visual output");
 }
 
 void test_reactive_visualizer_rejects_malformed_simulation_frames()

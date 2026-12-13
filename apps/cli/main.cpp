@@ -19,6 +19,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <limits>
@@ -552,7 +553,17 @@ int create_reactive_visualizer(const std::string& path)
         return 1;
     }
 
-    std::ofstream output(path, std::ios::binary);
+    const std::filesystem::path control_path(path);
+    std::filesystem::path screen_path(control_path);
+    if (control_path.has_extension()) {
+        screen_path.replace_filename(
+            control_path.stem().string() + "-screen"
+            + control_path.extension().string());
+    } else {
+        screen_path += "-screen.html";
+    }
+
+    std::ofstream output(control_path, std::ios::binary);
     if (!output) {
         std::cerr << "Cannot open visualizer output path: " << path << '\n';
         return 1;
@@ -573,12 +584,41 @@ int create_reactive_visualizer(const std::string& path)
         std::cerr << "Failed to finish visualizer output: " << path << '\n';
         return 1;
     }
+
+    std::ofstream screen_output(screen_path, std::ios::binary);
+    if (!screen_output) {
+        std::cerr << "Cannot open screen output path: "
+                  << screen_path.string() << '\n';
+        return 1;
+    }
+    const auto screen_written = pattern::write_reactive_visualizer_html(
+        screen_output,
+        scene.value().curves,
+        domain.value(),
+        {900, 900, 0.0015},
+        scene.value().assets,
+        true);
+    if (!screen_written) {
+        std::cerr << "Failed to create screen output: "
+                  << screen_written.error().message << '\n';
+        return 1;
+    }
+    screen_output.close();
+    if (!screen_output) {
+        std::cerr << "Failed to finish screen output: "
+                  << screen_path.string() << '\n';
+        return 1;
+    }
+
     std::cout << "Created " << written.value()
               << " identity-map curves with plane, cylinder, sphere, torus, "
                  "and octahedron projections, "
                  "affine-map curves, partition boundaries, Gray-Scott "
                  "snapshots, and Life-like generations in "
-              << path << ". Open it in a browser and choose an audio file.\n";
+              << path << " and full-screen output in "
+              << screen_path.string()
+              << ". Open the control page, choose an audio file, then open "
+                 "the screen from its toolbar.\n";
     return 0;
 }
 
